@@ -1,0 +1,33 @@
+
+.container {
+    max-width: 900px;
+    margin: 80px auto;
+    padding: 30px;
+    text-align: center;
+    font-family: Arial, sans-serif;
+}
+
+.status-card {
+    margin: 40px auto;
+    padding: 25px;
+    max-width: 500px;
+    background-color: #1e293b;
+    color: white;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.connected {
+    color: #22c55e;
+    font-weight: bold;
+}
+
+.disconnected {
+    color: #ef4444;
+    font-weight: bold;
+}
+
+.connecting {
+    color: #eab308;
+    font-weight: bold;
+}
