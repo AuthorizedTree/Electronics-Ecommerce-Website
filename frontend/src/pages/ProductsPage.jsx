@@ -1,3 +1,4 @@
+import { searchProducts } from "../utils/productSearch";
 
 import { useEffect, useState } from "react";
 
@@ -9,7 +10,8 @@ import {
 import {
     ChevronRight,
     LoaderCircle,
-    AlertCircle
+    AlertCircle,
+    X
 } from "lucide-react";
 
 import {
@@ -43,6 +45,11 @@ function ProductsPage() {
 
     const sortOption =
         searchParams.get("sort") || "default";
+
+    const searchedProducts = searchProducts(
+        products,
+        searchQuery
+    );
 
     // Retrieve database information
     useEffect(() => {
@@ -202,7 +209,8 @@ function ProductsPage() {
                     <div className="catalog-toolbar">
 
                         <p className="catalog-results">
-                            Showing {products.length} products
+                            Showing {searchedProducts.length} of
+                            {" "}{products.length} products
                         </p>
 
                         <div className="catalog-sort">
@@ -248,9 +256,15 @@ function ProductsPage() {
                         <div className="active-filters">
 
                             {searchQuery && (
-                                <span>
+                                <button
+                                    type="button"
+                                    className="active-search-filter"
+                                    onClick={() => updateParameter("search", "")}
+                                    aria-label={`Remove search: ${searchQuery}`}
+                                >
                                     Search: {searchQuery}
-                                </span>
+                                    <X size={14} />
+                                </button>
                             )}
 
                             {selectedCategory && (
@@ -266,7 +280,7 @@ function ProductsPage() {
                         </div>
                     )}
 
-                    <ProductGrid products={products} />
+                    <ProductGrid products={searchedProducts} />
 
                 </section>
 
