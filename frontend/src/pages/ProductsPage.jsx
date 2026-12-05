@@ -1,3 +1,5 @@
+import { filterProducts } from "../utils/productFilters";
+
 import { searchProducts } from "../utils/productSearch";
 
 import { useEffect, useState } from "react";
@@ -50,6 +52,14 @@ function ProductsPage() {
         products,
         searchQuery
     );
+
+    const filteredProducts = filterProducts(
+    searchedProducts,
+    {
+        category: selectedCategory,
+        inStockOnly: inStockOnly
+    }
+);
 
     // Retrieve database information
     useEffect(() => {
@@ -209,7 +219,7 @@ function ProductsPage() {
                     <div className="catalog-toolbar">
 
                         <p className="catalog-results">
-                            Showing {searchedProducts.length} of
+                            Showing {filteredProducts.length} of
                             {" "}{products.length} products
                         </p>
 
@@ -268,19 +278,37 @@ function ProductsPage() {
                             )}
 
                             {selectedCategory && (
-                                <span>
+                                <button
+                                    type="button"
+                                    className="active-search-filter"
+                                    onClick={() =>
+                                        updateParameter("category", "")
+                                    }
+                                    aria-label={`Remove category: ${selectedCategory}`}
+                                >
                                     {selectedCategory}
-                                </span>
+                                    <X size={14} />
+                                </button>
                             )}
 
                             {inStockOnly && (
-                                <span>In Stock Only</span>
+                                <button
+                                    type="button"
+                                    className="active-search-filter"
+                                    onClick={() =>
+                                        updateParameter("inStock", "")
+                                    }
+                                    aria-label="Remove stock filter"
+                                >
+                                    In Stock Only
+                                    <X size={14} />
+                                </button>
                             )}
 
                         </div>
                     )}
 
-                    <ProductGrid products={searchedProducts} />
+                    <ProductGrid products={filteredProducts} />
 
                 </section>
 
