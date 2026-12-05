@@ -1,11 +1,12 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 
 import {
     getAllProducts,
     getAllCategories
 } from "../services/productService";
+
+import ProductGrid from "../components/products/ProductGrid";
 
 function ProductsPage() {
     const [products, setProducts] = useState([]);
@@ -69,53 +70,11 @@ function ProductsPage() {
             <h1>Electronics Products</h1>
 
             <p>
-                Successfully retrieved {products.length}
-                {" "}products from PostgreSQL.
+                Browse {products.length} products across
+                {" "}{categories.length} categories.
             </p>
 
-            <h2>Available Categories</h2>
-
-            <ul>
-                {categories.map((category) => (
-                    <li key={category.id}>
-                        {category.name}
-                        {" "}({category._count.products})
-                    </li>
-                ))}
-            </ul>
-
-            <h2>Available Products</h2>
-
-            {products.map((product) => (
-                <div
-                    key={product.id}
-                    style={{
-                        padding: "20px",
-                        marginBottom: "16px",
-                        backgroundColor: "#1e293b",
-                        borderRadius: "8px",
-                        border: "1px solid #334155"
-                    }}
-                >
-                    <h3>{product.name}</h3>
-
-                    <p>Brand: {product.brand}</p>
-
-                    <p>
-                        Category: {product.category.name}
-                    </p>
-
-                    <p>
-                        Price: ${Number(product.price).toFixed(2)}
-                    </p>
-
-                    <p>Stock: {product.stock}</p>
-
-                    <Link to={`/products/${product.id}`}>
-                        View Product
-                    </Link>
-                </div>
-            ))}
+            <ProductGrid products={products} />
 
         </section>
     );
