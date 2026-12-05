@@ -1,3 +1,5 @@
+import { sortProducts } from "../utils/productSort";
+
 import { filterProducts } from "../utils/productFilters";
 
 import { searchProducts } from "../utils/productSearch";
@@ -54,12 +56,17 @@ function ProductsPage() {
     );
 
     const filteredProducts = filterProducts(
-    searchedProducts,
-    {
-        category: selectedCategory,
-        inStockOnly: inStockOnly
-    }
-);
+        searchedProducts,
+        {
+            category: selectedCategory,
+            inStockOnly: inStockOnly
+        }
+    );
+
+    const sortedProducts = sortProducts(
+        filteredProducts,
+        sortOption
+    );
 
     // Retrieve database information
     useEffect(() => {
@@ -219,7 +226,7 @@ function ProductsPage() {
                     <div className="catalog-toolbar">
 
                         <p className="catalog-results">
-                            Showing {filteredProducts.length} of
+                            Showing {sortedProducts.length} of
                             {" "}{products.length} products
                         </p>
 
@@ -252,6 +259,10 @@ function ProductsPage() {
 
                                 <option value="name-desc">
                                     Name: Z to A
+                                </option>
+
+                                <option value="stock-desc">
+                                    Stock: High to Low
                                 </option>
                             </select>
 
@@ -308,7 +319,7 @@ function ProductsPage() {
                         </div>
                     )}
 
-                    <ProductGrid products={filteredProducts} />
+                    <ProductGrid products={sortedProducts} />
 
                 </section>
 
