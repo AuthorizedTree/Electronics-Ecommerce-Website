@@ -13,8 +13,11 @@ import {
 
 import {
     ChevronRight,
+    ChevronDown,
+    ChevronUp,
     LoaderCircle,
     AlertCircle,
+    SlidersHorizontal,
     X
 } from "lucide-react";
 
@@ -67,6 +70,8 @@ function ProductsPage() {
         filteredProducts,
         sortOption
     );
+
+    const [filtersOpen, setFiltersOpen] = useState(false);
 
     // Retrieve database information
     useEffect(() => {
@@ -210,15 +215,59 @@ function ProductsPage() {
             {/* Catalog layout */}
             <div className="catalog-layout">
 
-                <ProductFilters
-                    categories={categories}
-                    selectedCategory={selectedCategory}
-                    onCategoryChange={handleCategoryChange}
-                    inStockOnly={inStockOnly}
-                    onStockChange={handleStockChange}
-                    onClearFilters={handleClearFilters}
-                    totalProducts={products.length}
-                />
+                <div className="catalog-filter-panel">
+
+                    <button
+                        type="button"
+                        className="mobile-filter-toggle"
+                        onClick={() =>
+                            setFiltersOpen((previous) => !previous)
+                        }
+                        aria-expanded={filtersOpen}
+                        aria-controls="catalog-filter-content"
+                    >
+                        <SlidersHorizontal size={20} />
+
+                        <span>
+                            {filtersOpen
+                                ? "Hide Filters"
+                                : "Show Filters"}
+                        </span>
+
+                        {filtersOpen ? (
+                            <ChevronUp size={18} />
+                        ) : (
+                            <ChevronDown size={18} />
+                        )}
+                    </button>
+
+                    <div
+                        id="catalog-filter-content"
+                        className={`catalog-filter-content ${
+                            filtersOpen ? "is-open" : ""
+                        }`}
+                    >
+                        <ProductFilters
+                            categories={categories}
+                            selectedCategory={selectedCategory}
+                            onCategoryChange={handleCategoryChange}
+                            inStockOnly={inStockOnly}
+                            onStockChange={handleStockChange}
+                            onClearFilters={handleClearFilters}
+                            totalProducts={products.length}
+                        />
+
+                        <button
+                            type="button"
+                            className="mobile-apply-filters"
+                            onClick={() => setFiltersOpen(false)}
+                        >
+                            Show {sortedProducts.length} Results
+                        </button>
+
+                    </div>
+
+                </div>
 
                 <section className="catalog-content">
 

@@ -298,3 +298,32 @@
         gap: 10px;
     }
 }
+
+/* Responsive navigation refinements */
+
+.navbar-main {
+    min-width: 0;
+}
+
+.navbar input {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .navbar-main {
+        padding: 14px 16px;
+        gap: 12px;
+    }
+
+    .navbar button {
+        min-width: 36px;
+        min-height: 36px;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar-main {
+        padding: 12px;
+        gap: 8px;
+    }
+}

@@ -582,3 +582,59 @@
         animation: none;
     }
 }
+
+/* Additional product details responsiveness */
+
+.details-main,
+.details-info,
+.details-gallery,
+.details-specifications,
+.details-overview {
+    min-width: 0;
+}
+
+.details-info h1,
+.details-description,
+.details-sku {
+    overflow-wrap: anywhere;
+}
+
+.details-cart-button,
+.details-wishlist-button,
+.details-back-button {
+    min-height: 44px;
+}
+
+.details-price {
+    font-size: clamp(28px, 4vw, 40px);
+}
+
+@media (max-width: 480px) {
+    .details-section-heading {
+        flex-wrap: wrap;
+    }
+
+    .details-purchase {
+        padding: 16px;
+    }
+
+    .quantity-control button {
+        width: 40px;
+        height: 44px;
+    }
+
+    .quantity-control span {
+        min-width: 36px;
+    }
+}
+
+@media (max-width: 360px) {
+    .quantity-section {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .details-subtotal {
+        flex-wrap: wrap;
+    }
+}
