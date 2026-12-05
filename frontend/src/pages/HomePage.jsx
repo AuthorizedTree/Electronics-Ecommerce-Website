@@ -1,3 +1,8 @@
+import { useEffect, useState } from "react";
+
+import ProductGrid from "../components/products/ProductGrid";
+
+import { getAllProducts } from "../services/productService";
 
 import { Link } from "react-router-dom";
 
@@ -51,40 +56,8 @@ const categories = [
     }
 ];
 
-const featuredProducts = [
-    {
-        id: 1,
-        name: "AMD Ryzen 7 9800X3D",
-        brand: "AMD",
-        price: 479.99,
-        stock: 25,
-        icon: Cpu
-    },
-    {
-        id: 2,
-        name: "NVIDIA GeForce RTX 5070",
-        brand: "NVIDIA",
-        price: 549.99,
-        stock: 15,
-        icon: Gpu
-    },
-    {
-        id: 3,
-        name: "Corsair Vengeance 32GB DDR5",
-        brand: "Corsair",
-        price: 109.99,
-        stock: 50,
-        icon: MemoryStick
-    },
-    {
-        id: 4,
-        name: "Samsung 990 PRO 2TB",
-        brand: "Samsung",
-        price: 169.99,
-        stock: 40,
-        icon: HardDrive
-    }
-];
+
+
 
 const benefits = [
     {
@@ -104,8 +77,50 @@ const benefits = [
     }
 ];
 
+
 function HomePage() {
+    const [featuredProducts, setFeaturedProducts] =
+        useState([]);
+
+    const [productsLoading, setProductsLoading] =
+        useState(true);
+
+    const [productsError, setProductsError] =
+        useState(null);
+
+    useEffect(() => {
+        let active = true;
+
+        async function fetchFeaturedProducts() {
+            try {
+                const products = await getAllProducts();
+
+                if (active) {
+                    setFeaturedProducts(products.slice(0, 4));
+                }
+            } catch (error) {
+                if (active) {
+                    setProductsError(
+                        error.response?.data?.message ||
+                        "Unable to load featured products."
+                    );
+                }
+            } finally {
+                if (active) {
+                    setProductsLoading(false);
+                }
+            }
+        }
+
+        fetchFeaturedProducts();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
     return (
+
         <div className="homepage">
 
             {/* Hero section */}
@@ -213,45 +228,17 @@ function HomePage() {
 
                 <div className="featured-grid">
 
-                    {featuredProducts.map((product) => {
-                        const Icon = product.icon;
-
-                        return (
-                            <Link
-                                key={product.id}
-                                to={`/products/${product.id}`}
-                                className="featured-card"
-                            >
-
-                                <div className="featured-image">
-                                    <Icon
-                                        size={85}
-                                        strokeWidth={1}
-                                    />
-                                </div>
-
-                                <div className="featured-info">
-
-                                    <span className="featured-brand">
-                                        {product.brand}
-                                    </span>
-
-                                    <h3>{product.name}</h3>
-
-                                    <div className="featured-stock">
-                                        <CheckCircle size={14} />
-                                        <span>In Stock</span>
-                                    </div>
-
-                                    <span className="featured-price">
-                                        ${product.price.toFixed(2)}
-                                    </span>
-
-                                </div>
-
-                            </Link>
-                        );
-                    })}
+                    {productsLoading ? (
+                        <p role="status">
+                            Loading featured products...
+                        </p>
+                    ) : productsError ? (
+                        <p role="alert">
+                            {productsError}
+                        </p>
+                    ) : (
+                        <ProductGrid products={featuredProducts} />
+                    )}
 
                 </div>
 

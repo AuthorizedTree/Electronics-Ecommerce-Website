@@ -2,11 +2,25 @@
 import { useEffect, useState } from "react";
 
 import {
+    Link,
+    useSearchParams
+} from "react-router-dom";
+
+import {
+    ChevronRight,
+    LoaderCircle,
+    AlertCircle
+} from "lucide-react";
+
+import {
     getAllProducts,
     getAllCategories
 } from "../services/productService";
 
 import ProductGrid from "../components/products/ProductGrid";
+import ProductFilters from "../components/products/ProductFilters";
+
+import "../styles/ProductsPage.css";
 
 function ProductsPage() {
     const [products, setProducts] = useState([]);
@@ -15,6 +29,22 @@ function ProductsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    const [searchParams, setSearchParams] =
+        useSearchParams();
+
+    const selectedCategory =
+        searchParams.get("category") || "";
+
+    const searchQuery =
+        searchParams.get("search") || "";
+
+    const inStockOnly =
+        searchParams.get("inStock") === "true";
+
+    const sortOption =
+        searchParams.get("sort") || "default";
+
+    // Retrieve database information
     useEffect(() => {
         let active = true;
 
@@ -30,11 +60,12 @@ function ProductsPage() {
                     setProducts(productData);
                     setCategories(categoryData);
                 }
+
             } catch (error) {
                 if (active) {
                     setError(
                         error.response?.data?.message ||
-                        "Failed to load product information."
+                        "Failed to load products."
                     );
                 }
             } finally {
@@ -51,32 +82,197 @@ function ProductsPage() {
         };
     }, []);
 
+    // Update an individual URL parameter
+    function updateParameter(name, value) {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+
+            if (!value || value === "default") {
+                next.delete(name);
+            } else {
+                next.set(name, value);
+            }
+
+            return next;
+        });
+    }
+
+    function handleCategoryChange(category) {
+        updateParameter("category", category);
+    }
+
+    function handleStockChange(checked) {
+        updateParameter(
+            "inStock",
+            checked ? "true" : ""
+        );
+    }
+
+    function handleSortChange(event) {
+        updateParameter("sort", event.target.value);
+    }
+
+    function handleClearFilters() {
+        setSearchParams({});
+    }
+
     if (loading) {
-        return <p>Loading products...</p>;
+        return (
+            <div
+                className="catalog-status"
+                role="status"
+            >
+                <LoaderCircle
+                    size={40}
+                    className="loading-spinner"
+                />
+
+                <h2>Loading Products</h2>
+
+                <p>Retrieving our hardware catalog...</p>
+            </div>
+        );
     }
 
     if (error) {
         return (
-            <section>
-                <h1>Unable to Load Products</h1>
+            <div
+                className="catalog-status catalog-error"
+                role="alert"
+            >
+                <AlertCircle size={40} />
+
+                <h2>Unable to Load Products</h2>
+
                 <p>{error}</p>
-            </section>
+
+                <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                >
+                    Try Again
+                </button>
+            </div>
         );
     }
 
     return (
-        <section>
+        <div className="products-page">
 
-            <h1>Electronics Products</h1>
+            {/* Breadcrumb navigation */}
+            <nav
+                className="catalog-breadcrumb"
+                aria-label="Breadcrumb"
+            >
+                <Link to="/">Home</Link>
 
-            <p>
-                Browse {products.length} products across
-                {" "}{categories.length} categories.
-            </p>
+                <ChevronRight size={15} />
 
-            <ProductGrid products={products} />
+                <span>Products</span>
+            </nav>
 
-        </section>
+            {/* Page heading */}
+            <div className="catalog-heading">
+
+                <h1>Electronics Products</h1>
+
+                <p>
+                    Discover high-performance hardware
+                    for your next computer build.
+                </p>
+
+            </div>
+
+            {/* Catalog layout */}
+            <div className="catalog-layout">
+
+                <ProductFilters
+                    categories={categories}
+                    selectedCategory={selectedCategory}
+                    onCategoryChange={handleCategoryChange}
+                    inStockOnly={inStockOnly}
+                    onStockChange={handleStockChange}
+                    onClearFilters={handleClearFilters}
+                    totalProducts={products.length}
+                />
+
+                <section className="catalog-content">
+
+                    {/* Results toolbar */}
+                    <div className="catalog-toolbar">
+
+                        <p className="catalog-results">
+                            Showing {products.length} products
+                        </p>
+
+                        <div className="catalog-sort">
+
+                            <label htmlFor="product-sort">
+                                Sort by:
+                            </label>
+
+                            <select
+                                id="product-sort"
+                                value={sortOption}
+                                onChange={handleSortChange}
+                            >
+                                <option value="default">
+                                    Default
+                                </option>
+
+                                <option value="price-asc">
+                                    Price: Low to High
+                                </option>
+
+                                <option value="price-desc">
+                                    Price: High to Low
+                                </option>
+
+                                <option value="name-asc">
+                                    Name: A to Z
+                                </option>
+
+                                <option value="name-desc">
+                                    Name: Z to A
+                                </option>
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    {/* Current search and filters */}
+                    {(searchQuery ||
+                        selectedCategory ||
+                        inStockOnly) && (
+                        <div className="active-filters">
+
+                            {searchQuery && (
+                                <span>
+                                    Search: {searchQuery}
+                                </span>
+                            )}
+
+                            {selectedCategory && (
+                                <span>
+                                    {selectedCategory}
+                                </span>
+                            )}
+
+                            {inStockOnly && (
+                                <span>In Stock Only</span>
+                            )}
+
+                        </div>
+                    )}
+
+                    <ProductGrid products={products} />
+
+                </section>
+
+            </div>
+
+        </div>
     );
 }
 
