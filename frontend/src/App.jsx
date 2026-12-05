@@ -1,53 +1,42 @@
 
-import { useState, useEffect } from "react";
+import { Routes, Route } from "react-router-dom";
+
+import Layout from "./components/layout/Layout";
+
+import HomePage from "./pages/HomePage";
+import ProductsPage from "./pages/ProductsPage";
+import ProductDetailsPage from "./pages/ProductDetailsPage";
+import NotFoundPage from "./pages/NotFoundPage";
+
 import "./App.css";
 
 function App() {
-    const [status, setStatus] = useState("Connecting");
-    const [message, setMessage] = useState(
-        "Connecting to backend..."
-    );
-
-    useEffect(() => {
-        fetch(`${import.meta.env.VITE_API_URL}/api/health`)
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error("Backend request failed");
-                }
-
-                return response.json();
-            })
-            .then((data) => {
-                setStatus("Connected");
-                setMessage(data.message);
-            })
-            .catch((error) => {
-                setStatus("Disconnected");
-                setMessage(error.message);
-            });
-    }, []);
-
     return (
-        <main className="container">
-            <h1>Electronics E-Commerce</h1>
+        <Routes>
+            <Route path="/" element={<Layout />}>
 
-            <p>AI-Powered Computer Hardware Marketplace</p>
+                <Route
+                    index
+                    element={<HomePage />}
+                />
 
-            <div className="status-card">
-                <h2>System Status</h2>
+                <Route
+                    path="products"
+                    element={<ProductsPage />}
+                />
 
-                <p>Frontend: Running</p>
+                <Route
+                    path="products/:id"
+                    element={<ProductDetailsPage />}
+                />
 
-                <p>
-                    Backend:{" "}
-                    <span className={status.toLowerCase()}>
-                        {status}
-                    </span>
-                </p>
+                <Route
+                    path="*"
+                    element={<NotFoundPage />}
+                />
 
-                <p>{message}</p>
-            </div>
-        </main>
+            </Route>
+        </Routes>
     );
 }
 
