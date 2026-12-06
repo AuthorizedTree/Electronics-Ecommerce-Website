@@ -1,3 +1,4 @@
+import { Cpu } from "lucide-react";
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -235,7 +236,11 @@ export default function RegisterPage() {
                 <header className="auth-header">
 
                     <div className="auth-brand">
-                        Electronics<span>Hub</span>
+                        <Cpu size={26} strokeWidth={2} />
+
+                        <div>
+                            Electronics<span>Hub</span>
+                        </div>
                     </div>
 
                     <h1 id="register-heading">

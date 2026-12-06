@@ -1,0 +1,36 @@
+ frontend/coverage/base.css                         |  611 [32m++++++[m
+ frontend/coverage/block-navigation.js              |   82 [32m+[m
+ .../components/products/ProductCard.jsx.html       |  594 [32m++++++[m
+ .../components/products/ProductFilters.jsx.html    |  411 [32m++++[m
+ .../components/products/ProductGrid.jsx.html       |  195 [32m++[m
+ frontend/coverage/components/products/index.html   |  157 [32m++[m
+ frontend/coverage/favicon.png                      |  Bin [31m0[m -> [32m445[m bytes
+ frontend/coverage/index.html                       |  157 [32m++[m
+ frontend/coverage/pages/HomePage.jsx.html          | 1086 [32m+++++++++++[m
+ frontend/coverage/pages/NotFoundPage.jsx.html      |  150 [32m++[m
+ .../coverage/pages/ProductDetailsPage.jsx.html     | 2049 [32m++++++++++++++++++++[m
+ frontend/coverage/pages/ProductsPage.jsx.html      | 1239 [32m++++++++++++[m
+ frontend/coverage/pages/index.html                 |  172 [32m++[m
+ frontend/coverage/prettify.css                     |  101 [32m+[m
+ frontend/coverage/prettify.js                      |  937 [32m+++++++++[m
+ frontend/coverage/readex-pro-license.txt           |   93 [32m+[m
+ frontend/coverage/readex-pro.woff2                 |  Bin [31m0[m -> [32m31428[m bytes
+ frontend/coverage/sort-arrow-sprite.png            |  Bin [31m0[m -> [32m138[m bytes
+ frontend/coverage/sorter.js                        |  205 [32m++[m
+ frontend/coverage/theme.js                         |  150 [32m++[m
+ frontend/coverage/utils/index.html                 |  157 [32m++[m
+ frontend/coverage/utils/productFilters.js.html     |  165 [32m++[m
+ frontend/coverage/utils/productSearch.js.html      |  309 [32m+++[m
+ frontend/coverage/utils/productSort.js.html        |  201 [32m++[m
+ frontend/package-lock.json                         |  974 [32m+++++++++[m[31m-[m
+ frontend/package.json                              |   14 [32m+[m[31m-[m
+ frontend/src/tests/components/ProductCard.test.jsx |  141 [32m++[m
+ frontend/src/tests/components/ProductGrid.test.jsx |   71 [32m+[m
+ frontend/src/tests/mockProducts.js                 |  122 [32m++[m
+ frontend/src/tests/pages/ProductsPage.test.jsx     |  213 [32m++[m
+ frontend/src/tests/setup.js                        |    9 [32m+[m
+ frontend/src/tests/utils/productFilters.test.js    |   92 [32m+[m
+ frontend/src/tests/utils/productSearch.test.js     |  119 [32m++[m
+ frontend/src/tests/utils/productSort.test.js       |  108 [32m++[m
+ frontend/vite.config.js                            |   41 [32m+[m[31m-[m
+ 35 files changed, 11112 insertions(+), 13 deletions(-)
