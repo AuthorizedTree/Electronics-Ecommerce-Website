@@ -2,11 +2,13 @@
 import { Router } from "express";
 
 import {
-    register
+    register,
+    login
 } from "../controllers/authController.js";
 
 import {
-    registerSchema
+    registerSchema,
+    loginSchema
 } from "../validators/authValidator.js";
 
 import {
@@ -21,14 +23,27 @@ export default function createAuthRouter() {
 
     const router = Router();
 
+    // Separate rate limits for registration and login
     const registerLimiter =
         createAuthRateLimiter();
 
+    const loginLimiter =
+        createAuthRateLimiter();
+
+    // Register a new customer
     router.post(
         "/register",
         registerLimiter,
         validateBody(registerSchema),
         register
+    );
+
+    // Verify login credentials
+    router.post(
+        "/login",
+        loginLimiter,
+        validateBody(loginSchema),
+        login
     );
 
     return router;

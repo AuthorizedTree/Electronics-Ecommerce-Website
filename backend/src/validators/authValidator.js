@@ -39,3 +39,25 @@ export const registerSchema = z.strictObject({
             }
         )
 });
+
+export const loginSchema = z.strictObject({
+
+    email: z.string()
+        .trim()
+        .toLowerCase()
+        .max(254, "Email address is too long.")
+        .pipe(
+            z.email("Invalid email address.")
+        ),
+
+    password: z.string()
+        .min(1, "Password is required.")
+        .refine(
+            (password) =>
+                Buffer.byteLength(password, "utf8") <= 1024,
+            {
+                message:
+                    "Password exceeds the maximum allowed size."
+            }
+        )
+});

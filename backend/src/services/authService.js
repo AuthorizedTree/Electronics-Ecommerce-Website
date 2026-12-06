@@ -1,8 +1,11 @@
 
 import prisma from "../config/database.js";
+import { randomBytes } from "node:crypto";
 
 import {
-    hashPassword
+    hashPassword,
+    verifyPassword,
+    needsPasswordRehash
 } from "../utils/password.js";
 
 // Explicitly select information safe for API responses
@@ -78,4 +81,108 @@ export async function registerUser({
 
         throw error;
     }
+}
+
+// Dummy password hash used for unknown accounts
+let dummyHashPromise;
+
+function getDummyPasswordHash() {
+    if (!dummyHashPromise) {
+        dummyHashPromise = hashPassword(
+            randomBytes(32).toString("hex")
+        ).catch((error) => {
+            dummyHashPromise = undefined;
+            throw error;
+        });
+    }
+
+    return dummyHashPromise;
+}
+
+// Generate a generic authentication error
+function invalidCredentials() {
+    return new AuthError(
+        "Invalid email or password.",
+        401
+    );
+}
+
+// Verify user login credentials
+export async function loginUser({
+    email,
+    password
+}, {
+    db = prisma,
+    verify = verifyPassword,
+    hash = hashPassword,
+    needsRehash = needsPasswordRehash,
+    getDummyHash = getDummyPasswordHash
+} = {}) {
+
+    const normalizedEmail =
+        email.trim().toLowerCase();
+
+    // Retrieve the account and password hash
+    const user = await db.user.findUnique({
+        where: {
+            email: normalizedEmail
+        },
+
+        select: {
+            ...safeUserSelect,
+            passwordHash: true
+        }
+    });
+
+    // Verify against a dummy hash for unknown accounts
+    const passwordHash = user
+        ? user.passwordHash
+        : await getDummyHash();
+
+    const passwordMatches = await verify(
+        password,
+        passwordHash
+    );
+
+    // Reject invalid credentials and disabled accounts
+    if (
+        !user ||
+        !passwordMatches ||
+        !user.isActive
+    ) {
+        throw invalidCredentials();
+    }
+
+    // Upgrade outdated password hashes
+    if (needsRehash(user.passwordHash)) {
+
+        const upgradedHash =
+            await hash(password);
+
+        const result = await db.user.updateMany({
+            where: {
+                id: user.id,
+                passwordHash: user.passwordHash,
+                isActive: true
+            },
+
+            data: {
+                passwordHash: upgradedHash
+            }
+        });
+
+        // Reject if the account changed concurrently
+        if (result.count !== 1) {
+            throw invalidCredentials();
+        }
+    }
+
+    // Return only approved user properties
+    const safeUser = Object.fromEntries(
+        Object.keys(safeUserSelect)
+            .filter((key) => safeUserSelect[key])
+            .map((key) => [key, user[key]])
+    );
+
+    return safeUser;
 }
