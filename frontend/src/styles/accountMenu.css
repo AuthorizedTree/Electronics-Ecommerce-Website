@@ -1,0 +1,292 @@
+
+/* =========================================
+   Navbar Account Menu
+   ========================================= */
+
+.navbar-account {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.navbar-account-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 58px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #94a3b8;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.navbar-account-trigger:hover,
+.navbar-account-trigger.account-menu-open {
+    color: #60a5fa;
+    background: rgba(96, 165, 250, 0.06);
+}
+
+.navbar-account-trigger:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.navbar-account-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 125px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.account-chevron {
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.account-chevron.rotated {
+    transform: rotate(180deg);
+}
+
+/* =========================================
+   Dropdown Container
+   ========================================= */
+
+.navbar-account-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 1100;
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    width: 290px;
+    max-width: calc(100vw - 32px);
+    padding: 16px;
+
+    background: #202536;
+    border: 1px solid #343b50;
+    border-radius: 12px;
+
+    color: #f1f5f9;
+    box-shadow:
+        0 16px 40px rgba(0, 0, 0, 0.35);
+
+    box-sizing: border-box;
+}
+
+/* =========================================
+   Guest Account Menu
+   ========================================= */
+
+.account-menu-guest {
+    padding: 4px 2px 10px;
+}
+
+.account-menu-guest strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.account-menu-guest p {
+    margin: 8px 0 0;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Primary sign-in button */
+
+.account-menu-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 42px;
+    padding: 10px 14px;
+
+    background: #2563eb;
+    border-radius: 8px;
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: background-color 0.2s ease;
+}
+
+.account-menu-primary:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+/* Registration link */
+
+.account-menu-register {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 11px 8px;
+    border-radius: 6px;
+
+    color: #60a5fa;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.account-menu-register:hover {
+    color: #93c5fd;
+    background: rgba(96, 165, 250, 0.06);
+}
+
+/* =========================================
+   Authenticated User Header
+   ========================================= */
+
+.account-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 12px;
+    min-width: 0;
+}
+
+.account-menu-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+
+    border-radius: 50%;
+    background: rgba(96, 165, 250, 0.12);
+    color: #60a5fa;
+}
+
+.account-menu-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.account-menu-identity strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.account-menu-email {
+    font-size: 12px;
+    color: #94a3b8;
+    overflow-wrap: anywhere;
+}
+
+.account-menu-role {
+    font-size: 12px;
+    font-weight: 500;
+    color: #60a5fa;
+}
+
+/* =========================================
+   Account Navigation
+   ========================================= */
+
+.account-menu-divider {
+    height: 1px;
+    margin: 5px 0;
+    background: #343b50;
+}
+
+.account-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 10px;
+    border-radius: 7px;
+
+    color: #e2e8f0;
+    font-size: 14px;
+    text-decoration: none;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.account-menu-link svg {
+    color: #60a5fa;
+    flex-shrink: 0;
+}
+
+.account-menu-link:hover {
+    background: rgba(96, 165, 250, 0.08);
+    color: #93c5fd;
+}
+
+/* =========================================
+   Keyboard Accessibility
+   ========================================= */
+
+.navbar-account-trigger:focus-visible,
+.account-menu-primary:focus-visible,
+.account-menu-register:focus-visible,
+.account-menu-link:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+/* =========================================
+   Responsive Design
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .navbar-account-dropdown {
+        width: 270px;
+    }
+
+    .navbar-account-label {
+        font-size: 11px;
+        max-width: 85px;
+        overflow: hidden;
+    }
+
+    .navbar-account-trigger {
+        min-width: 44px;
+        padding: 5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .navbar-account *,
+    .navbar-account-trigger {
+        transition: none;
+    }
+}

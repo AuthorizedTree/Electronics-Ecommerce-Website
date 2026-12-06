@@ -1,4 +1,4 @@
-
+import AccountMenu from "../auth/AccountMenu.jsx";
 import { useState } from "react";
 
 import {
@@ -10,7 +10,6 @@ import {
 import {
     Cpu,
     Search,
-    UserRound,
     Heart,
     ShoppingCart,
     Menu,
@@ -94,15 +93,7 @@ function Navbar() {
                 {/* Account, wishlist and cart */}
                 <div className="navbar-actions">
 
-                    <button
-                        className="navbar-action"
-                        type="button"
-                        disabled
-                        title="Account coming soon"
-                    >
-                        <UserRound size={23} />
-                        <span>Account</span>
-                    </button>
+                    <AccountMenu />
 
                     <button
                         className="navbar-action"
