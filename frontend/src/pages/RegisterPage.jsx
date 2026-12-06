@@ -208,15 +208,15 @@ export default function RegisterPage() {
                     </p>
 
                     <p>
-                        You can sign in once the login
-                        page is available.
+                        You can now sign in to your
+                        ElectronicsHub account.
                     </p>
 
                     <Link
-                        to="/"
+                        to="/login"
                         className="auth-submit auth-link-button"
                     >
-                        Return to homepage
+                        Sign in
                     </Link>
 
                 </div>
@@ -577,6 +577,15 @@ export default function RegisterPage() {
                 </form>
 
                 <footer className="auth-footer">
+
+                    <p>
+                        Already have an account?
+                        {" "}
+
+                        <Link to="/login">
+                            Sign in
+                        </Link>
+                    </p>
 
                     <Link to="/">
                         Return to homepage

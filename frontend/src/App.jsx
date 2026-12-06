@@ -1,5 +1,5 @@
 import RegisterPage from "./pages/RegisterPage.jsx";
-
+import LoginPage from "./pages/LoginPage.jsx";
 import { Routes, Route } from "react-router-dom";
 
 import Layout from "./components/layout/Layout";
@@ -39,6 +39,11 @@ function App() {
                 <Route 
                     path="/register" 
                     element={<RegisterPage />} 
+                />
+
+                <Route
+                    path="/login"
+                    element={<LoginPage />}
                 />
 
             </Route>

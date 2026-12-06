@@ -395,3 +395,28 @@
         animation: none;
     }
 }
+
+/* =========================================
+   Login Page
+   ========================================= */
+
+.auth-login-card {
+    max-width: 460px;
+}
+
+.auth-login-card .auth-header {
+    margin-bottom: 30px;
+}
+
+.auth-login-card .auth-form {
+    gap: 22px;
+}
+
+.auth-footer p {
+    margin: 0 0 16px;
+    line-height: 1.6;
+}
+
+.auth-footer p a {
+    font-weight: 600;
+}

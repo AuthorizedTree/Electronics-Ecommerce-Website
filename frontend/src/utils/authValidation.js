@@ -131,3 +131,43 @@ export function getPasswordGuidance(password) {
         meetsMinimum: true
     };
 }
+
+
+export function validateLogin(values) {
+
+    const errors = {};
+
+    const email = values.email.trim();
+
+    // Email validation
+    if (!email) {
+
+        errors.email =
+            "Email address is required.";
+
+    } else if (
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+
+        errors.email =
+            "Enter a valid email address.";
+    }
+
+    // Password validation
+    if (!values.password) {
+
+        errors.password =
+            "Password is required.";
+
+    } else if (
+        getPasswordBytes(values.password) >
+        MAX_PASSWORD_BYTES
+    ) {
+
+        errors.password =
+            "Password exceeds the maximum allowed size.";
+    }
+
+    return errors;
+}
