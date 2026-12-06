@@ -1,4 +1,4 @@
-
+import createAuthRouter from "./src/routes/authRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -26,7 +26,7 @@ app.use(cors({
     origin: "http://localhost:5173"
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 // ==============================
 // Root endpoint
@@ -66,6 +66,7 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use("/api/auth", createAuthRouter());
 
 // ==============================
 // Error-handling middleware
