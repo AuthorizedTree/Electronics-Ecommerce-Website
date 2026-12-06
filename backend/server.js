@@ -5,7 +5,6 @@ import {
     getAuthConfig
 } from "./src/config/auth.js";
 
-import createAuthRouter from "./src/routes/authRoutes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -16,6 +15,8 @@ import prisma from "./src/config/database.js";
 // API routes
 import productRoutes from "./src/routes/productRoutes.js";
 import categoryRoutes from "./src/routes/categoryRoutes.js";
+import createAuthRouter from "./src/routes/authRoutes.js";
+import createAccessRouter from "./src/routes/accessRoutes.js";
 
 // Middleware
 import errorHandler from "./src/middleware/errorHandler.js";
@@ -87,6 +88,7 @@ app.get("/api/health", async (req, res) => {
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/auth", createAuthRouter());
+app.use("/api/access", createAccessRouter());
 
 // ==============================
 // Error-handling middleware
