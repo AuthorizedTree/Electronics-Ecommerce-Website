@@ -3,7 +3,8 @@ import { Router } from "express";
 
 import {
     register,
-    login
+    login,
+    getMe
 } from "../controllers/authController.js";
 
 import {
@@ -23,6 +24,9 @@ import {
     validateOrigin
 } from "../middleware/validateOrigin.js";
 
+import authenticate from
+    "../middleware/authenticate.js";
+
 export default function createAuthRouter() {
 
     const router = Router();
@@ -33,6 +37,7 @@ export default function createAuthRouter() {
     const loginLimiter =
         createAuthRateLimiter();
 
+    // Register a customer account
     router.post(
         "/register",
         validateOrigin,
@@ -41,12 +46,20 @@ export default function createAuthRouter() {
         register
     );
 
+    // Log into an existing account
     router.post(
         "/login",
         validateOrigin,
         loginLimiter,
         validateBody(loginSchema),
         login
+    );
+
+    // Retrieve authenticated user information
+    router.get(
+        "/me",
+        authenticate,
+        getMe
     );
 
     return router;
