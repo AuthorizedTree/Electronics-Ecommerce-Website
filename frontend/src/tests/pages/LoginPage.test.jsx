@@ -517,4 +517,109 @@ describe("Login Page", () => {
             })
         ).toBeTruthy();
     });
+
+    it("redirects authenticated users to the originally requested page", async () => {
+
+        useAuth.mockReturnValue({
+            login: mockLogin,
+            isAuthenticated: true,
+            isAuthenticating: false,
+            isLoading: false
+        });
+
+        render(
+
+            <MemoryRouter
+                initialEntries={[
+                    {
+                        pathname: "/login",
+                        state: {
+                            from: {
+                                pathname: "/account",
+                                search: "",
+                                hash: ""
+                            }
+                        }
+                    }
+                ]}
+            >
+
+                <Routes>
+
+                    <Route
+                        path="/login"
+                        element={<LoginPage />}
+                    />
+
+                    <Route
+                        path="/account"
+                        element={<h1>Account Page</h1>}
+                    />
+
+                    <Route
+                        path="/"
+                        element={<h1>Homepage</h1>}
+                    />
+
+                </Routes>
+
+            </MemoryRouter>
+        );
+
+        expect(
+            await screen.findByRole("heading", {
+                name: "Account Page"
+            })
+        ).toBeTruthy();
+    });
+
+    it("falls back to the homepage for unsafe redirect destinations", async () => {
+
+        useAuth.mockReturnValue({
+            login: mockLogin,
+            isAuthenticated: true,
+            isAuthenticating: false,
+            isLoading: false
+        });
+
+        render(
+
+            <MemoryRouter
+                initialEntries={[
+                    {
+                        pathname: "/login",
+                        state: {
+                            from: {
+                                pathname:
+                                    "https://external.example"
+                            }
+                        }
+                    }
+                ]}
+            >
+
+                <Routes>
+
+                    <Route
+                        path="/login"
+                        element={<LoginPage />}
+                    />
+
+                    <Route
+                        path="/"
+                        element={<h1>Homepage</h1>}
+                    />
+
+                </Routes>
+
+            </MemoryRouter>
+        );
+
+        expect(
+            await screen.findByRole("heading", {
+                name: "Homepage"
+            })
+        ).toBeTruthy();
+    });
+
 });

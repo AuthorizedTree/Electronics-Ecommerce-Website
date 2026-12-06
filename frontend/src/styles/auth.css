@@ -420,3 +420,206 @@
 .auth-footer p a {
     font-weight: 600;
 }
+
+/* =========================================
+   Authentication Status Pages
+   ========================================= */
+
+.auth-status {
+    text-align: center;
+}
+
+.auth-status h1 {
+    margin: 16px 0;
+    color: #f1f5f9;
+    font-size: 28px;
+    line-height: 1.3;
+}
+
+.auth-status p {
+    margin: 14px 0;
+    color: #a0aec0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.auth-spinner-blue {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border-color: rgba(96, 165, 250, 0.2);
+    border-top-color: #60a5fa;
+}
+
+/* =========================================
+   Access Denied Page
+   ========================================= */
+
+.auth-denied-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    margin: 20px auto;
+    border-radius: 50%;
+    background: rgba(248, 113, 113, 0.1);
+    color: #f87171;
+}
+
+.auth-status-code {
+    display: inline-block;
+    color: #f87171;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   Account Page
+   ========================================= */
+
+.auth-card.account-card {
+    max-width: 540px;
+    padding: 36px;
+}
+
+/* User avatar */
+
+.account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: rgba(96, 165, 250, 0.12);
+    color: #60a5fa;
+}
+
+.account-avatar svg {
+    width: 36px;
+    height: 36px;
+    color: #60a5fa;
+}
+
+/* Account role */
+
+.account-role {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    margin: 20px auto;
+    padding: 8px 16px;
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    border-radius: 8px;
+    background: rgba(96, 165, 250, 0.08);
+    color: #60a5fa;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Account information */
+
+.account-information {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 24px 0;
+    padding: 0;
+}
+
+.account-information > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #343b50;
+}
+
+.account-information dt {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.account-information dd {
+    margin: 0;
+    color: #f1f5f9;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+/* Account actions */
+
+.account-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.account-actions:empty {
+    display: none;
+}
+
+/* Account status colors */
+
+.account-information .account-active {
+    color: #4ade80;
+}
+
+.account-information .account-unverified {
+    color: #fbbf24;
+}
+
+.account-information .account-inactive {
+    color: #f87171;
+}
+
+/* Responsive account page */
+
+@media (max-width: 480px) {
+    .auth-card.account-card {
+        padding: 24px;
+    }
+
+    .account-information > div {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .account-information dd {
+        text-align: left;
+    }
+}
+
+
+/* =========================================
+   Responsive Protected Pages
+   ========================================= */
+
+@media (max-width: 480px) {
+
+    .account-information > div {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .account-information dd {
+        text-align: left;
+    }
+
+    .auth-status h1 {
+        font-size: 24px;
+    }
+}

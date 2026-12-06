@@ -3,8 +3,13 @@ import { useState } from "react";
 
 import {
     Link,
-    Navigate
+    Navigate,
+    useLocation
 } from "react-router-dom";
+
+import {
+    getSafeRedirectPath
+} from "../utils/authRedirect.js";
 
 import { Cpu } from "lucide-react";
 
@@ -33,6 +38,12 @@ export default function LoginPage() {
         isAuthenticating,
         isLoading
     } = useAuth();
+
+    const location = useLocation();
+
+    const redirectTo = getSafeRedirectPath(
+        location.state?.from
+    );
 
     const [formData, setFormData] =
         useState(INITIAL_FORM);
@@ -155,7 +166,7 @@ export default function LoginPage() {
 
         return (
             <Navigate
-                to="/"
+                to={redirectTo}
                 replace
             />
         );
