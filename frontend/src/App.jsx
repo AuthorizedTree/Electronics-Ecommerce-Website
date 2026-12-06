@@ -1,3 +1,4 @@
+import RegisterPage from "./pages/RegisterPage.jsx";
 
 import { Routes, Route } from "react-router-dom";
 
@@ -33,6 +34,11 @@ function App() {
                 <Route
                     path="*"
                     element={<NotFoundPage />}
+                />
+
+                <Route 
+                    path="/register" 
+                    element={<RegisterPage />} 
                 />
 
             </Route>
