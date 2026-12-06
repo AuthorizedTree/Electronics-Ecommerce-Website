@@ -1,3 +1,10 @@
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
+
+import {
+    getAuthConfig
+} from "./src/config/auth.js";
+
 import createAuthRouter from "./src/routes/authRoutes.js";
 import express from "express";
 import cors from "cors";
@@ -15,18 +22,31 @@ import errorHandler from "./src/middleware/errorHandler.js";
 
 dotenv.config();
 
+getAuthConfig();
+
 const app = express();
 const PORT = process.env.PORT || 5000;
+
 
 // ==============================
 // Middleware
 // ==============================
 
+app.use(helmet());
+
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin:
+        process.env.FRONTEND_URL ||
+        "http://localhost:5173",
+
+    credentials: true
 }));
 
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({
+    limit: "100kb"
+}));
+
+app.use(cookieParser());
 
 // ==============================
 // Root endpoint

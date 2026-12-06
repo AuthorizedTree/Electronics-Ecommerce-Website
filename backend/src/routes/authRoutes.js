@@ -19,28 +19,31 @@ import {
     createAuthRateLimiter
 } from "../middleware/rateLimiter.js";
 
+import {
+    validateOrigin
+} from "../middleware/validateOrigin.js";
+
 export default function createAuthRouter() {
 
     const router = Router();
 
-    // Separate rate limits for registration and login
     const registerLimiter =
         createAuthRateLimiter();
 
     const loginLimiter =
         createAuthRateLimiter();
 
-    // Register a new customer
     router.post(
         "/register",
+        validateOrigin,
         registerLimiter,
         validateBody(registerSchema),
         register
     );
 
-    // Verify login credentials
     router.post(
         "/login",
+        validateOrigin,
         loginLimiter,
         validateBody(loginSchema),
         login

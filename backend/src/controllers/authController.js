@@ -1,3 +1,14 @@
+import {
+    createSession
+} from "../services/sessionService.js";
+
+import {
+    setAuthCookies
+} from "../utils/cookies.js";
+
+import {
+    getAuthConfig
+} from "../config/auth.js";
 
 import {
     registerUser,
@@ -44,29 +55,62 @@ export async function register(req, res) {
     }
 }
 
+
 export async function login(req, res) {
 
-    // Prevent caching authentication responses
     res.set("Cache-Control", "no-store");
 
     try {
 
+        const config = getAuthConfig();
+
+        // Verify the user's credentials
         const user = await loginUser(
             req.validatedBody
         );
 
+        // Create an authenticated session
+        const {
+            session,
+            accessToken,
+            refreshToken
+        } = await createSession(
+            user.id,
+            { config }
+        );
+
+        // Store authentication tokens in cookies
+        setAuthCookies(
+            res,
+            {
+                accessToken,
+                refreshToken
+            },
+            config
+        );
+
         return res.status(200).json({
             success: true,
-            message: "Credentials verified successfully.",
+            message: "Login successful.",
+
             data: {
-                user
+                user,
+
+                session: {
+                    id: session.id,
+
+                    expiresAt:
+                        session.expiresAt
+                }
             }
         });
 
     } catch (error) {
 
         if (error instanceof AuthError) {
-            return res.status(error.statusCode).json({
+            return res.status(
+                error.statusCode
+            ).json({
                 success: false,
                 message: error.message
             });
@@ -83,3 +127,4 @@ export async function login(req, res) {
         });
     }
 }
+
