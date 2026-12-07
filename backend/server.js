@@ -1,5 +1,7 @@
 import cookieParser from "cookie-parser";
-import helmet from "helmet";
+import {
+    createSecurityHeaders
+} from "./src/middleware/securityHeaders.js";
 import sessionRoutes from "./src/routes/sessionRoutes.js";
 
 import {
@@ -28,6 +30,9 @@ dotenv.config();
 getAuthConfig();
 
 const app = express();
+
+app.disable("x-powered-by");
+
 const PORT = process.env.PORT || 5000;
 
 
@@ -35,8 +40,10 @@ const PORT = process.env.PORT || 5000;
 // Middleware
 // ==============================
 
-app.use(helmet());
+// Security headers
+app.use(createSecurityHeaders());
 
+// Cross-origin requests
 app.use(cors({
     origin:
         process.env.FRONTEND_URL ||
@@ -51,10 +58,12 @@ app.use(cors({
     ]
 }));
 
+// Request body parsing
 app.use(express.json({
     limit: "100kb"
 }));
 
+// Authentication cookie parsing
 app.use(cookieParser());
 
 // ==============================
