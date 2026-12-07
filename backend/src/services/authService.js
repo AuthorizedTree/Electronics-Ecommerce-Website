@@ -8,6 +8,14 @@ import {
     needsPasswordRehash
 } from "../utils/password.js";
 
+import {
+    createSession
+} from "./sessionService.js";
+
+import {
+    getAuthConfig
+} from "../config/auth.js";
+
 // Explicitly select information safe for API responses
 const safeUserSelect = Object.freeze({
     id: true,
@@ -108,22 +116,26 @@ function invalidCredentials() {
 }
 
 // Verify user login credentials
-export async function loginUser({
-    email,
-    password
-}, {
-    db = prisma,
-    verify = verifyPassword,
-    hash = hashPassword,
-    needsRehash = needsPasswordRehash,
-    getDummyHash = getDummyPasswordHash
-} = {}) {
+// Verify credentials without creating a session
+async function verifyLoginCredentials(
+    {
+        email,
+        password
+    },
+    {
+        db = prisma,
+        verify = verifyPassword,
+        hash = hashPassword,
+        needsRehash = needsPasswordRehash,
+        getDummyHash = getDummyPasswordHash
+    } = {}
+) {
 
     const normalizedEmail =
         email.trim().toLowerCase();
 
-    // Retrieve the account and password hash
     const user = await db.user.findUnique({
+
         where: {
             email: normalizedEmail
         },
@@ -132,9 +144,11 @@ export async function loginUser({
             ...safeUserSelect,
             passwordHash: true
         }
+
     });
 
-    // Verify against a dummy hash for unknown accounts
+    // Perform password verification even when
+    // the account does not exist.
     const passwordHash = user
         ? user.passwordHash
         : await getDummyHash();
@@ -144,22 +158,52 @@ export async function loginUser({
         passwordHash
     );
 
-    // Reject invalid credentials and disabled accounts
     if (
         !user ||
         !passwordMatches ||
         !user.isActive
     ) {
+
         throw invalidCredentials();
     }
 
-    // Upgrade outdated password hashes
-    if (needsRehash(user.passwordHash)) {
+    // Perform expensive password hashing
+    // before entering a database transaction.
+    const upgradedHash =
+        needsRehash(user.passwordHash)
+            ? await hash(password)
+            : null;
 
-        const upgradedHash =
-            await hash(password);
+    return {
+        user,
+        upgradedHash
+    };
+}
+
+// Verify user credentials without creating a session
+export async function loginUser(
+    credentials,
+    {
+        db = prisma,
+        ...dependencies
+    } = {}
+) {
+
+    const {
+        user,
+        upgradedHash
+    } = await verifyLoginCredentials(
+        credentials,
+        {
+            db,
+            ...dependencies
+        }
+    );
+
+    if (upgradedHash !== null) {
 
         const result = await db.user.updateMany({
+
             where: {
                 id: user.id,
                 passwordHash: user.passwordHash,
@@ -169,20 +213,158 @@ export async function loginUser({
             data: {
                 passwordHash: upgradedHash
             }
+
         });
 
-        // Reject if the account changed concurrently
         if (result.count !== 1) {
+
             throw invalidCredentials();
         }
     }
 
     // Return only approved user properties
-    const safeUser = Object.fromEntries(
+    return Object.fromEntries(
+
         Object.keys(safeUserSelect)
-            .filter((key) => safeUserSelect[key])
-            .map((key) => [key, user[key]])
+            .filter(key => safeUserSelect[key])
+            .map(key => [key, user[key]])
+
+    );
+}
+
+// Authenticate and create a session atomically
+export async function loginWithSession(
+    credentials,
+    {
+        db = prisma,
+        config = getAuthConfig(),
+        createAuthenticatedSession = createSession,
+        ...dependencies
+    } = {}
+) {
+
+    // Verify the password outside the transaction
+    const {
+        user,
+        upgradedHash
+    } = await verifyLoginCredentials(
+        credentials,
+        {
+            db,
+            ...dependencies
+        }
     );
 
-    return safeUser;
+    return db.$transaction(
+
+        async transaction => {
+
+            // Lock the user row until the transaction
+            // commits or rolls back.
+            const lockedUsers =
+                await transaction.$queryRaw`
+                    SELECT
+                        "id",
+                        "passwordHash",
+                        "isActive"
+                    FROM "users"
+                    WHERE "id" = ${user.id}::uuid
+                    FOR UPDATE
+                `;
+
+            const lockedUser = lockedUsers[0];
+
+            // Reject credentials that changed after
+            // the original password verification.
+            if (
+                !lockedUser ||
+                !lockedUser.isActive ||
+                lockedUser.passwordHash !== user.passwordHash
+            ) {
+
+                throw invalidCredentials();
+            }
+
+            // Apply password hash upgrades while
+            // holding the user-row lock.
+            if (upgradedHash !== null) {
+
+                const updated =
+                    await transaction.user.updateMany({
+
+                        where: {
+                            id: user.id,
+
+                            passwordHash:
+                                user.passwordHash,
+
+                            isActive: true
+                        },
+
+                        data: {
+                            passwordHash:
+                                upgradedHash
+                        }
+
+                    });
+
+                if (updated.count !== 1) {
+
+                    throw invalidCredentials();
+                }
+            }
+
+            // Retrieve current public account information
+            const safeUser =
+                await transaction.user.findUnique({
+
+                    where: {
+                        id: user.id
+                    },
+
+                    select: safeUserSelect
+
+                });
+
+            if (!safeUser || !safeUser.isActive) {
+
+                throw invalidCredentials();
+            }
+
+            // Create the session using the SAME
+            // database transaction.
+            const sessionResult =
+                await createAuthenticatedSession(
+
+                    safeUser.id,
+
+                    {
+                        db: transaction,
+                        config
+                    }
+
+                );
+
+            return {
+
+                user: safeUser,
+
+                session: sessionResult.session,
+
+                accessToken:
+                    sessionResult.accessToken,
+
+                refreshToken:
+                    sessionResult.refreshToken
+
+            };
+
+        },
+
+        {
+            isolationLevel: "ReadCommitted"
+        }
+
+    );
 }
+

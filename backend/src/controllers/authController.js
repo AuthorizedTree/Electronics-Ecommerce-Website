@@ -1,6 +1,4 @@
-import {
-    createSession
-} from "../services/sessionService.js";
+
 
 import {
     setAuthCookies
@@ -12,7 +10,7 @@ import {
 
 import {
     registerUser,
-    loginUser,
+    loginWithSession,
     AuthError
 } from "../services/authService.js";
 
@@ -56,6 +54,7 @@ export async function register(req, res) {
 }
 
 
+
 export async function login(req, res) {
 
     res.set("Cache-Control", "no-store");
@@ -64,70 +63,112 @@ export async function login(req, res) {
 
         const config = getAuthConfig();
 
-        // Verify the user's credentials
-        const user = await loginUser(
-            req.validatedBody
-        );
-
-        // Create an authenticated session
+        // Verify credentials and create a session
+        // using transactional concurrency protection.
         const {
+
+            user,
+
             session,
+
             accessToken,
+
             refreshToken
-        } = await createSession(
-            user.id,
+
+        } = await loginWithSession(
+
+            req.validatedBody,
+
             { config }
+
         );
 
-        // Store authentication tokens in cookies
+        // The transaction has committed successfully.
+        // Authentication cookies can now be issued.
         setAuthCookies(
+
             res,
+
             {
                 accessToken,
                 refreshToken
             },
+
             config,
+
             session.expiresAt
+
         );
 
         return res.status(200).json({
+
             success: true,
+
             message: "Login successful.",
 
             data: {
+
                 user,
 
                 session: {
+
                     id: session.id,
 
                     expiresAt:
                         session.expiresAt
+
                 }
+
             }
+
         });
 
     } catch (error) {
 
         if (error instanceof AuthError) {
+
             return res.status(
                 error.statusCode
             ).json({
+
                 success: false,
+
                 message: error.message
+
+            });
+        }
+
+        // Handle a session expiring before cookies
+        // can be issued.
+        if (error.statusCode === 401) {
+
+            return res.status(401).json({
+
+                success: false,
+
+                message: "Invalid or expired session."
+
             });
         }
 
         console.error("Login failed:", {
+
             name: error.name,
+
             code: error.code
+
         });
 
         return res.status(500).json({
+
             success: false,
+
             message: "Unable to process login."
+
         });
     }
 }
+
 
 // Retrieve the currently authenticated user
 export function getMe(req, res) {
