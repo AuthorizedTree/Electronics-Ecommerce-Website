@@ -252,3 +252,121 @@ describe("API Error Normalization", () => {
         );
     });
 });
+
+describe("Rate Limiting Error Normalization", () => {
+
+    it("extracts the Retry-After waiting period", () => {
+
+        const result = normalizeApiError({
+
+            response: {
+
+                status: 429,
+
+                headers: {
+
+                    "retry-after": "900"
+
+                }
+            }
+        });
+
+        expect(result.code)
+            .toBe("RATE_LIMITED");
+
+        expect(result.retryAfterSeconds)
+            .toBe(900);
+    });
+
+
+    it("handles missing Retry-After headers", () => {
+
+        const result = normalizeApiError({
+
+            response: {
+
+                status: 429
+
+            }
+        });
+
+        expect(result.retryAfterSeconds)
+            .toBeNull();
+    });
+
+
+    it("handles malformed Retry-After headers", () => {
+
+        const result = normalizeApiError({
+
+            response: {
+
+                status: 429,
+
+                headers: {
+
+                    "retry-after": "invalid"
+
+                }
+            }
+        });
+
+        expect(result.retryAfterSeconds)
+            .toBeNull();
+    });
+
+
+    it("preserves a zero-second waiting period", () => {
+
+        const result = normalizeApiError({
+
+            response: {
+
+                status: 429,
+
+                headers: {
+
+                    "retry-after": "0"
+
+                }
+            }
+        });
+
+        expect(result.retryAfterSeconds)
+            .toBe(0);
+    });
+
+
+    it("does not trust arbitrary server error messages", () => {
+
+        const result = normalizeApiError({
+
+            response: {
+
+                status: 429,
+
+                headers: {
+
+                    "retry-after": "60"
+
+                },
+
+                data: {
+
+                    message:
+                        "Unexpected internal information"
+
+                }
+            }
+        });
+
+        expect(result.message)
+            .toBe(
+                "Too many attempts. Please try again later."
+            );
+
+        expect(result.retryAfterSeconds)
+            .toBe(60);
+    });
+
+});

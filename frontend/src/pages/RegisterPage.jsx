@@ -1,3 +1,9 @@
+import useRateLimitCountdown
+    from "../hooks/useRateLimitCountdown.js";
+
+import RateLimitNotice
+    from "../components/auth/RateLimitNotice.jsx";
+
 import { Cpu } from "lucide-react";
 
 import { useState } from "react";
@@ -53,6 +59,14 @@ export default function RegisterPage() {
         setShowConfirmPassword
     ] = useState(false);
 
+    const {
+        isRateLimited,
+        formattedCountdown,
+        progress,
+        startCountdown,
+        clearCountdown
+    } = useRateLimitCountdown();
+
     const passwordGuidance =
         getPasswordGuidance(formData.password);
 
@@ -88,7 +102,11 @@ export default function RegisterPage() {
 
         event.preventDefault();
 
-        if (isAuthenticating || isLoading) {
+        if (
+            isAuthenticating ||
+            isLoading ||
+            isRateLimited
+        ) {
             return;
         }
 
@@ -124,7 +142,7 @@ export default function RegisterPage() {
 
             setShowPassword(false);
             setShowConfirmPassword(false);
-
+            clearCountdown();
             setIsSuccessful(true);
 
         } catch (error) {
@@ -132,9 +150,30 @@ export default function RegisterPage() {
             const normalized =
                 normalizeApiError(error);
 
-            setSubmitError(
-                normalized.message
-            );
+            if (normalized.status === 429) {
+
+                const countdownStarted =
+                    startCountdown(
+                        normalized.retryAfterSeconds
+                    );
+
+                if (countdownStarted) {
+
+                    setSubmitError("");
+
+                } else {
+
+                    setSubmitError(
+                        normalized.message
+                    );
+                }
+
+            } else {
+
+                setSubmitError(
+                    normalized.message
+                );
+            }
 
             setFieldErrors(
                 normalized.fieldErrors
@@ -261,6 +300,20 @@ export default function RegisterPage() {
                     >
                         {submitError}
                     </div>
+                )}
+
+                {isRateLimited && (
+
+                    <RateLimitNotice
+
+                        formattedCountdown={
+                            formattedCountdown
+                        }
+
+                        progress={progress}
+
+                    />
+
                 )}
 
                 <form
@@ -557,19 +610,31 @@ export default function RegisterPage() {
                     <button
                         type="submit"
                         className="auth-submit"
-                        disabled={isAuthenticating}
+                        disabled={
+                            isAuthenticating ||
+                            isRateLimited
+                        }
                     >
 
                         {isAuthenticating ? (
+
                             <>
                                 <span
                                     className="auth-spinner"
                                     aria-hidden="true"
                                 />
+
                                 Creating account...
                             </>
+
+                        ) : isRateLimited ? (
+
+                            `Try again in ${formattedCountdown}`
+
                         ) : (
+
                             "Create account"
+
                         )}
 
                     </button>

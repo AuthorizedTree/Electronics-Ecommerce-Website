@@ -1,3 +1,6 @@
+import {
+    getRetryAfterSeconds
+} from "./rateLimit.js";
 
 export function normalizeApiError(error) {
 
@@ -114,10 +117,18 @@ export function normalizeApiError(error) {
         case 429:
             return {
                 status,
+
                 code: "RATE_LIMITED",
+
                 message:
                     "Too many attempts. Please try again later.",
-                fieldErrors: {}
+
+                fieldErrors: {},
+
+                retryAfterSeconds:
+                    getRetryAfterSeconds(
+                        error.response?.headers
+                    )
             };
 
         default:

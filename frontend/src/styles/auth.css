@@ -623,3 +623,95 @@
         font-size: 24px;
     }
 }
+
+/* ==============================
+   Authentication Rate Limiting
+   ============================== */
+
+.auth-rate-limit-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    padding: 16px;
+    margin-bottom: 20px;
+
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+}
+
+
+.auth-rate-limit-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+
+.auth-rate-limit-header > svg {
+    color: #fbbf24;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+
+.auth-rate-limit-header h2 {
+    color: #fbbf24;
+    font-size: 14px;
+    font-weight: 600;
+
+    margin: 0 0 5px;
+}
+
+
+.auth-rate-limit-header p {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1.5;
+
+    margin: 0;
+}
+
+
+.auth-rate-limit-countdown {
+    color: #fbbf24;
+
+    font-size: 28px;
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+
+    text-align: center;
+}
+
+
+.auth-rate-limit-progress {
+    width: 100%;
+    height: 6px;
+
+    background: rgba(245, 158, 11, 0.14);
+
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+
+.auth-rate-limit-progress-fill {
+    height: 100%;
+
+    background: #f59e0b;
+
+    border-radius: 999px;
+
+    transition: width 0.3s linear;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+    .auth-rate-limit-progress-fill {
+        transition: none;
+    }
+
+}

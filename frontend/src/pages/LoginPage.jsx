@@ -1,4 +1,8 @@
-import "../styles/account.css";
+import useRateLimitCountdown
+    from "../hooks/useRateLimitCountdown.js";
+
+import RateLimitNotice
+    from "../components/auth/RateLimitNotice.jsx";
 
 import { useState } from "react";
 
@@ -24,7 +28,6 @@ import {
     normalizeApiError
 } from "../utils/apiError.js";
 
-import "../styles/auth.css";
 import "../styles/auth.css";
 import "../styles/account.css";
 
@@ -60,6 +63,24 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] =
         useState(false);
 
+    const [rateLimitedEmail, setRateLimitedEmail] =
+        useState("");
+
+    const {
+        isRateLimited,
+        formattedCountdown,
+        progress,
+        startCountdown,
+        clearCountdown
+    } = useRateLimitCountdown();
+
+    const isLoginRateLimited =
+
+        isRateLimited &&
+
+        formData.email.trim().toLowerCase() ===
+            rateLimitedEmail;
+
     // Update form input values
     function handleChange(event) {
 
@@ -88,7 +109,11 @@ export default function LoginPage() {
 
         event.preventDefault();
 
-        if (isAuthenticating || isLoading) {
+        if (
+            isAuthenticating ||
+            isLoading ||
+            isLoginRateLimited
+        ) {
             return;
         }
 
@@ -107,11 +132,13 @@ export default function LoginPage() {
         try {
 
             await login({
+
                 email:
                     formData.email.trim().toLowerCase(),
 
                 password:
                     formData.password
+
             });
 
             // Remove credentials from local state
@@ -119,17 +146,42 @@ export default function LoginPage() {
 
             setShowPassword(false);
 
+            clearCountdown();
+
+            setRateLimitedEmail("");
+
         } catch (error) {
 
             const normalized =
                 normalizeApiError(error);
 
-            // Use a login-specific message
             if (normalized.status === 401) {
 
                 setSubmitError(
                     "Invalid email or password."
                 );
+
+            } else if (normalized.status === 429) {
+
+                const countdownStarted =
+                    startCountdown(
+                        normalized.retryAfterSeconds
+                    );
+
+                if (countdownStarted) {
+
+                    setRateLimitedEmail(
+                        formData.email.trim().toLowerCase()
+                    );
+
+                    setSubmitError("");
+
+                } else {
+
+                    setSubmitError(
+                        normalized.message
+                    );
+                }
 
             } else {
 
@@ -144,6 +196,7 @@ export default function LoginPage() {
 
             setShowPassword(false);
         }
+
     }
 
     // Wait for initial session verification
@@ -218,6 +271,20 @@ export default function LoginPage() {
                     >
                         {submitError}
                     </div>
+
+                )}
+
+                {isLoginRateLimited && (
+
+                    <RateLimitNotice
+
+                        formattedCountdown={
+                            formattedCountdown
+                        }
+
+                        progress={progress}
+
+                    />
 
                 )}
 
@@ -350,7 +417,10 @@ export default function LoginPage() {
                     <button
                         type="submit"
                         className="auth-submit"
-                        disabled={isAuthenticating}
+                        disabled={
+                            isAuthenticating ||
+                            isLoginRateLimited
+                        }
                     >
 
                         {isAuthenticating ? (
@@ -363,6 +433,10 @@ export default function LoginPage() {
 
                                 Signing in...
                             </>
+
+                        ) : isLoginRateLimited ? (
+
+                            `Try again in ${formattedCountdown}`
 
                         ) : (
 
