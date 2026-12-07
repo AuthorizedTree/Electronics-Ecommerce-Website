@@ -148,7 +148,9 @@ api.interceptors.response.use(
         // Limit renewal to known protected endpoints
         if (
             path !== "/auth/me" &&
-            !path?.startsWith("/access/")
+            !path?.startsWith("/access/") &&
+            path !== "/users/profile" &&
+            path !== "/users/sessions"
         ) {
             throw error;
         }

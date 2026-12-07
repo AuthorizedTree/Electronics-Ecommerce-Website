@@ -18,6 +18,7 @@ import productRoutes from "./src/routes/productRoutes.js";
 import categoryRoutes from "./src/routes/categoryRoutes.js";
 import createAuthRouter from "./src/routes/authRoutes.js";
 import createAccessRouter from "./src/routes/accessRoutes.js";
+import createUserRouter from "./src/routes/userRoutes.js";
 
 // Middleware
 import errorHandler from "./src/middleware/errorHandler.js";
@@ -92,6 +93,7 @@ app.use("/api/auth", sessionRoutes);
 
 app.use("/api/auth", createAuthRouter());
 app.use("/api/access", createAccessRouter());
+app.use("/api/users", createUserRouter());
 
 // ==============================
 // Error-handling middleware
