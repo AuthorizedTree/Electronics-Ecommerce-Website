@@ -1,3 +1,4 @@
+import "../styles/account.css";
 
 import { useState } from "react";
 
@@ -24,6 +25,8 @@ import {
 } from "../utils/apiError.js";
 
 import "../styles/auth.css";
+import "../styles/auth.css";
+import "../styles/account.css";
 
 const INITIAL_FORM = {
     email: "",
@@ -223,6 +226,20 @@ export default function LoginPage() {
                     onSubmit={handleSubmit}
                     noValidate
                 >
+
+                    {location.state?.passwordChanged && (
+
+                        <div
+                            className="account-message account-message-success"
+                            role="status"
+                        >
+
+                            Password changed successfully.
+                            Please sign in with your new password.
+
+                        </div>
+
+                    )}
 
                     <div className="auth-field">
 

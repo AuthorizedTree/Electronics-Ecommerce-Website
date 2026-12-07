@@ -303,6 +303,45 @@ export default function AuthProvider({ children }) {
     const isAdmin =
         user?.role === "ADMIN";
 
+    // Update the currently authenticated user's information
+    const updateAuthenticatedUser = useCallback(
+        updatedUser => {
+
+            // Invalidate older session verification requests
+            sessionRequestId.current += 1;
+
+            setUser(previousUser => {
+
+                if (
+                    !previousUser ||
+                    previousUser.id !== updatedUser.id
+                ) {
+                    return previousUser;
+                }
+
+                return {
+                    ...previousUser,
+                    ...updatedUser
+                };
+            });
+
+            setIsLoading(false);
+        },
+        []
+    );
+
+
+    // Clear authentication after server-side session revocation
+    const clearAuthentication = useCallback(() => {
+
+        sessionRequestId.current += 1;
+
+        setUser(null);
+        setError(null);
+        setIsLoading(false);
+
+    }, []);
+
     // Shared context value
     const value = useMemo(() => ({
 
@@ -322,7 +361,10 @@ export default function AuthProvider({ children }) {
         register,
         logout,
         checkSession,
-        clearError
+        clearError,
+        
+        updateAuthenticatedUser,
+        clearAuthentication
 
     }), [
         user,

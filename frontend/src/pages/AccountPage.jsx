@@ -1,45 +1,100 @@
 
+import { useState } from "react";
+
 import { Link } from "react-router-dom";
 
 import {
     Cpu,
     UserRound,
-    ShieldCheck
+    ShieldCheck,
+    Monitor,
+    ArrowLeft
 } from "lucide-react";
 
 import useAuth from "../hooks/useAuth.js";
 
-import "../styles/auth.css";
+import ProfileForm from
+    "../components/account/ProfileForm.jsx";
+
+import PasswordForm from
+    "../components/account/PasswordForm.jsx";
+
+import SessionManager from
+    "../components/account/SessionManager.jsx";
+
+import "../styles/account.css";
+
+const ACCOUNT_SECTIONS = [
+
+    {
+        id: "profile",
+        label: "Personal information",
+        Icon: UserRound
+    },
+
+    {
+        id: "security",
+        label: "Security",
+        Icon: ShieldCheck
+    },
+
+    {
+        id: "sessions",
+        label: "Sessions",
+        Icon: Monitor
+    }
+
+];
 
 export default function AccountPage() {
 
     const {
         user,
-        isSeller,
-        isAdmin
+        isLoading
     } = useAuth();
 
+    const [activeSection, setActiveSection] =
+        useState("profile");
+
+    if (isLoading || !user) {
+
+        return (
+
+            <main className="account-page">
+
+                <p role="status">
+                    Loading account...
+                </p>
+
+            </main>
+        );
+    }
+
     return (
-        <main className="auth-page">
 
-            <section className="auth-card account-card">
+        <main className="account-page">
 
-                <header className="auth-header">
+            <div className="account-container">
 
-                    <div className="auth-brand">
+                <Link
+                    to="/"
+                    className="account-brand"
+                >
 
-                        <Cpu
-                            size={26}
-                            aria-hidden="true"
-                        />
+                    <Cpu
+                        size={25}
+                        aria-hidden="true"
+                    />
 
-                        <div>
-                            Electronics<span>Hub</span>
-                        </div>
+                    <span>
+                        Electronics<span>Hub</span>
+                    </span>
 
-                    </div>
+                </Link>
 
-                    <div className="account-avatar">
+                <header className="account-page-header">
+
+                    <div className="account-page-avatar">
 
                         <UserRound
                             size={36}
@@ -48,107 +103,106 @@ export default function AccountPage() {
 
                     </div>
 
-                    <h1>
-                        Welcome, {user.firstName}!
-                    </h1>
+                    <div className="account-page-identity">
 
-                    <p>
-                        Manage your ElectronicsHub account.
-                    </p>
+                        <h1>My account</h1>
+
+                        <p>
+                            Welcome, {user.firstName}.
+                            Manage your account and security.
+                        </p>
+
+                        <span className="account-page-role">
+
+                            <ShieldCheck
+                                size={16}
+                                aria-hidden="true"
+                            />
+
+                            {user.role}
+
+                        </span>
+
+                    </div>
 
                 </header>
 
-                <div className="account-role">
+                <nav
+                    className="account-navigation"
+                    aria-label="Account sections"
+                >
 
-                    <ShieldCheck
-                        size={18}
-                        aria-hidden="true"
+                    {ACCOUNT_SECTIONS.map(
+                        ({ id, label, Icon }) => (
+
+                            <button
+                                key={id}
+                                type="button"
+                                className={
+                                    `account-navigation-button ${
+                                        activeSection === id
+                                            ? "account-navigation-active"
+                                            : ""
+                                    }`
+                                }
+                                aria-pressed={
+                                    activeSection === id
+                                }
+                                onClick={() =>
+                                    setActiveSection(id)
+                                }
+                            >
+
+                                <Icon
+                                    size={19}
+                                    aria-hidden="true"
+                                />
+
+                                {label}
+
+                            </button>
+                        )
+                    )}
+
+                </nav>
+
+                {activeSection === "profile" && (
+
+                    <ProfileForm
+                        key={user.id}
+                        user={user}
                     />
 
-                    {user.role}
+                )}
 
-                </div>
+                {activeSection === "security" && (
 
-                <dl className="account-information">
+                    <PasswordForm />
 
-                    <div>
-                        <dt>First name</dt>
-                        <dd>{user.firstName}</dd>
-                    </div>
+                )}
 
-                    <div>
-                        <dt>Last name</dt>
-                        <dd>{user.lastName}</dd>
-                    </div>
+                {activeSection === "sessions" && (
 
-                    <div>
-                        <dt>Email address</dt>
-                        <dd>{user.email}</dd>
-                    </div>
+                    <SessionManager />
 
-                    <div>
-                        <dt>Account status</dt>
+                )}
 
-                        <dd className={
-                            user.isActive
-                                ? "account-active"
-                                : "account-inactive"
-                        }>
-                            {user.isActive ? "Active" : "Inactive"}
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt>Email verification</dt>
-
-                        <dd className={
-                            user.emailVerified
-                                ? "account-active"
-                                : "account-unverified"
-                        }>
-                            {user.emailVerified
-                                ? "Verified"
-                                : "Not verified"}
-                        </dd>
-                    </div>
-
-                </dl>
-
-                <div className="account-actions">
-
-                    {(isSeller || isAdmin) && (
-
-                        <Link
-                            to="/seller/dashboard"
-                            className="auth-submit auth-link-button"
-                        >
-                            Seller dashboard
-                        </Link>
-
-                    )}
-
-                    {isAdmin && (
-
-                        <Link
-                            to="/admin/dashboard"
-                            className="auth-submit auth-link-button"
-                        >
-                            Administrator dashboard
-                        </Link>
-
-                    )}
-
-                </div>
-
-                <footer className="auth-footer">
+                <div className="account-page-footer">
 
                     <Link to="/">
+
+                        <ArrowLeft
+                            size={17}
+                            aria-hidden="true"
+                        />
+
                         Return to homepage
+
                     </Link>
 
-                </footer>
+                </div>
 
-            </section>
+            </div>
 
         </main>
     );
