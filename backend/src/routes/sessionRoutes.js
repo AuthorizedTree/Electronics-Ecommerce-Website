@@ -1,8 +1,13 @@
 
 import { Router } from "express";
+
 import {
     refreshLimiter
 } from "../middleware/rateLimiters.js";
+
+import {
+    validateOrigin
+} from "../middleware/validateOrigin.js";
 
 import {
     refreshSession,
@@ -22,28 +27,10 @@ import {
 
 const router = Router();
 
-// Prevent cross-origin session mutations
-function requireTrustedOrigin(req, res, next) {
-
-    const allowedOrigin =
-        process.env.FRONTEND_URL ||
-        "http://localhost:5173";
-
-    if (req.get("Origin") !== allowedOrigin) {
-
-        return res.status(403).json({
-            success: false,
-            message: "Untrusted request origin."
-        });
-    }
-
-    next();
-}
-
 // POST /api/auth/refresh
 router.post(
     "/refresh",
-    requireTrustedOrigin,
+    validateOrigin,
     refreshLimiter,
     async (req, res, next) => {
 
@@ -94,7 +81,7 @@ router.post(
 // POST /api/auth/logout
 router.post(
     "/logout",
-    requireTrustedOrigin,
+    validateOrigin,
     async (req, res, next) => {
 
         res.set("Cache-Control", "no-store");

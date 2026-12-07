@@ -1,19 +1,37 @@
 
-export function validateOrigin(req, res, next) {
+import {
+    getCsrfConfig
+} from "../config/csrf.js";
 
-    const trustedOrigin =
-        process.env.FRONTEND_URL ??
-        "http://localhost:5173";
 
-    const origin = req.get("Origin");
+export function validateOrigin(
+    req,
+    res,
+    next
+) {
+
+    const { trustedOrigin } =
+        getCsrfConfig();
+
+    const origin =
+        req.get("Origin");
 
     if (origin !== trustedOrigin) {
 
+        res.set(
+            "Cache-Control",
+            "no-store"
+        );
+
         return res.status(403).json({
+
             success: false,
-            message: "Request origin is not allowed."
+
+            message:
+                "Request origin is not allowed."
+
         });
     }
 
-    next();
+    return next();
 }

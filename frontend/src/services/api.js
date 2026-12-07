@@ -10,10 +10,30 @@ import {
     assertAuthBoundary
 } from "../utils/authSessionCoordinator.js";
 
+
+const csrfHeaders = {
+    "X-CSRF-Protection": "1"
+};
+
 const configuration = {
-    baseURL: `${import.meta.env.VITE_API_URL}/api`,
+    baseURL:
+        `${import.meta.env.VITE_API_URL}/api`,
     timeout: 10000,
-    withCredentials: true
+    withCredentials: true,
+    headers: {
+        post: {
+            ...csrfHeaders
+        },
+        put: {
+            ...csrfHeaders
+        },
+        patch: {
+            ...csrfHeaders
+        },
+        delete: {
+            ...csrfHeaders
+        }
+    }
 };
 
 // Main API client

@@ -1,3 +1,11 @@
+import {
+    getCsrfConfig
+} from "./src/config/csrf.js";
+
+import {
+    createCsrfProtection
+} from "./src/middleware/csrfProtection.js";
+
 import cookieParser from "cookie-parser";
 import {
     createSecurityHeaders
@@ -29,6 +37,9 @@ dotenv.config();
 
 getAuthConfig();
 
+const csrfConfig =
+    getCsrfConfig();
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -45,18 +56,41 @@ app.use(createSecurityHeaders());
 
 // Cross-origin requests
 app.use(cors({
-    origin:
-        process.env.FRONTEND_URL ||
-        "http://localhost:5173",
+
+    origin: csrfConfig.trustedOrigin,
 
     credentials: true,
+
+    methods: [
+        "GET",
+        "HEAD",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        csrfConfig.headerName
+    ],
 
     exposedHeaders: [
         "Retry-After",
         "RateLimit",
         "RateLimit-Policy"
     ]
+
 }));
+
+// Centralized CSRF protection
+app.use(
+    "/api",
+    createCsrfProtection({
+        config: csrfConfig
+    })
+);
 
 // Request body parsing
 app.use(express.json({
