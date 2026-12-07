@@ -10,7 +10,8 @@ import {
 import {
     render,
     screen,
-    fireEvent
+    fireEvent,
+    waitFor
 } from "@testing-library/react";
 
 import {
@@ -39,6 +40,8 @@ const mockUser = {
     isActive: true
 };
 
+const mockLogout = vi.fn();
+
 function setGuest() {
 
     useAuth.mockReturnValue({
@@ -47,8 +50,12 @@ function setGuest() {
         isLoading: false,
         isCustomer: false,
         isSeller: false,
-        isAdmin: false
+        isAdmin: false,
+        logout: mockLogout,
+        isSigningOut: false,
+        isAuthenticating: false,
     });
+    
 }
 
 function setRole(role) {
@@ -62,7 +69,10 @@ function setRole(role) {
         isLoading: false,
         isCustomer: role === "CUSTOMER",
         isSeller: role === "SELLER",
-        isAdmin: role === "ADMIN"
+        isAdmin: role === "ADMIN",
+        logout: mockLogout,
+        isSigningOut: false,
+        isAuthenticating: false,
     });
 }
 
@@ -537,4 +547,108 @@ describe("Navbar Account Menu", () => {
             )
         ).toBe("false");
     });
+
+    it("displays sign out for authenticated users", () => {
+
+        setRole("CUSTOMER");
+
+        renderMenu();
+
+        openMenu();
+
+        expect(
+            screen.getByRole("button", {
+                name: "Sign out"
+            })
+        ).toBeTruthy();
+    });
+
+    it("hides sign out from unauthenticated visitors", () => {
+
+        setGuest();
+
+        renderMenu();
+
+        openMenu();
+
+        expect(
+            screen.queryByRole("button", {
+                name: "Sign out"
+            })
+        ).toBeNull();
+    });
+
+    it("calls logout and closes the menu", async () => {
+
+        setRole("CUSTOMER");
+
+        mockLogout.mockResolvedValue(true);
+
+        renderMenu();
+
+        openMenu();
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Sign out"
+            })
+        );
+
+        expect(
+            mockLogout
+        ).toHaveBeenCalledTimes(1);
+
+        await waitFor(() => {
+
+            expect(
+                getTrigger().getAttribute("aria-expanded")
+            ).toBe("false");
+        });
+    });
+
+    it("displays errors when logout fails", async () => {
+
+        setRole("CUSTOMER");
+
+        mockLogout.mockRejectedValue(
+            new Error("Network failure")
+        );
+
+        renderMenu();
+
+        openMenu();
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Sign out"
+            })
+        );
+
+        const alert = await screen.findByRole("alert");
+
+        expect(alert.textContent).toContain(
+            "Unable to sign out"
+        );
+    });
+
+    it("disables sign out while logout is running", () => {
+
+        setRole("CUSTOMER");
+
+        useAuth.mockReturnValue({
+            ...useAuth(),
+            isSigningOut: true
+        });
+
+        renderMenu();
+
+        openMenu();
+
+        expect(
+            screen.getByRole("button", {
+                name: "Signing out..."
+            }).disabled
+        ).toBe(true);
+    });
+
 });

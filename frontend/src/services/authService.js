@@ -1,5 +1,8 @@
 
-import api from "./api.js";
+import api, {
+    refreshAccessToken,
+    endSessionRequest
+} from "./api.js";
 
 // Register a new customer account
 export async function registerUser({
@@ -77,4 +80,16 @@ export async function checkAdminAccess() {
     );
 
     return response.data.data;
+}
+
+// Manually renew an authenticated session
+export async function refreshSession() {
+
+    return refreshAccessToken();
+}
+
+// Revoke the current session and clear cookies
+export async function logoutUser() {
+
+    return endSessionRequest();
 }

@@ -7,7 +7,10 @@ import {
     beforeEach
 } from "vitest";
 
-import api from "../../services/api.js";
+import api, {
+    refreshAccessToken,
+    endSessionRequest
+} from "../../services/api.js";
 
 import {
     registerUser,
@@ -15,7 +18,9 @@ import {
     getCurrentUser,
     checkCustomerAccess,
     checkSellerAccess,
-    checkAdminAccess
+    checkAdminAccess,
+    refreshSession,
+    logoutUser
 } from "../../services/authService.js";
 
 // Replace the Axios client with mocked functions
@@ -23,7 +28,10 @@ vi.mock("../../services/api.js", () => ({
     default: {
         post: vi.fn(),
         get: vi.fn()
-    }
+    },
+
+    refreshAccessToken: vi.fn(),
+    endSessionRequest: vi.fn()
 }));
 
 const mockUser = {
@@ -298,6 +306,47 @@ describe("Frontend Authentication Service", () => {
 
         await expect(
             checkAdminAccess()
+        ).rejects.toBe(error);
+    });
+
+    it("delegates session renewal to the API client", async () => {
+
+        const session = {
+            id: "test-session-id"
+        };
+
+        refreshAccessToken.mockResolvedValue({
+            session
+        });
+
+        const result = await refreshSession();
+
+        expect(refreshAccessToken)
+            .toHaveBeenCalledTimes(1);
+
+        expect(result.session).toEqual(session);
+    });
+
+    it("delegates logout to the API client", async () => {
+
+        endSessionRequest.mockResolvedValue(undefined);
+
+        await logoutUser();
+
+        expect(endSessionRequest)
+            .toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates logout failures", async () => {
+
+        const error = {
+            code: "ERR_NETWORK"
+        };
+
+        endSessionRequest.mockRejectedValue(error);
+
+        await expect(
+            logoutUser()
         ).rejects.toBe(error);
     });
 });

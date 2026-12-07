@@ -1,5 +1,6 @@
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import sessionRoutes from "./src/routes/sessionRoutes.js";
 
 import {
     getAuthConfig
@@ -87,6 +88,8 @@ app.get("/api/health", async (req, res) => {
 
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use("/api/auth", sessionRoutes);
+
 app.use("/api/auth", createAuthRouter());
 app.use("/api/access", createAccessRouter());
 

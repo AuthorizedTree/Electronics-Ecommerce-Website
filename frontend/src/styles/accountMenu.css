@@ -290,3 +290,60 @@
         transition: none;
     }
 }
+
+/* =========================================
+   Account Logout
+   ========================================= */
+
+.account-menu-logout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 12px 10px;
+
+    border: none;
+    border-radius: 7px;
+
+    background: transparent;
+    color: #60a5fa;
+
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.account-menu-logout:hover:not(:disabled) {
+    background: rgba(96, 165, 250, 0.08);
+    color: #93c5fd;
+}
+
+.account-menu-logout:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.account-menu-logout:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+.account-menu-error {
+    margin: 4px 8px;
+    color: #fca5a5;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .account-menu-logout {
+        transition: none;
+    }
+}

@@ -24,7 +24,8 @@ import useAuth from
 import {
     registerUser,
     loginUser,
-    getCurrentUser
+    getCurrentUser,
+    logoutUser
 } from "../../services/authService.js";
 
 vi.mock("../../services/authService.js", () => ({
@@ -33,7 +34,9 @@ vi.mock("../../services/authService.js", () => ({
 
     loginUser: vi.fn(),
 
-    getCurrentUser: vi.fn()
+    getCurrentUser: vi.fn(),
+
+    logoutUser: vi.fn()
 
 }));
 
@@ -670,5 +673,117 @@ describe("Authentication Context", () => {
         );
 
     });
+
+    it("clears authenticated state after logout", async () => {
+
+        getCurrentUser.mockResolvedValue(mockUser);
+
+        logoutUser.mockResolvedValue(undefined);
+
+        const { result } = await renderAuth();
+
+        await act(async () => {
+
+            await result.current.logout();
+        });
+
+        expect(logoutUser)
+            .toHaveBeenCalledTimes(1);
+
+        expect(result.current.user).toBeNull();
+
+        expect(
+            result.current.isAuthenticated
+        ).toBe(false);
+    });
+
+    it("tracks logout loading state", async () => {
+
+        getCurrentUser.mockResolvedValue(mockUser);
+
+        let resolveLogout;
+
+        logoutUser.mockReturnValue(
+            new Promise(resolve => {
+                resolveLogout = resolve;
+            })
+        );
+
+        const { result } = await renderAuth();
+
+        let logoutPromise;
+
+        act(() => {
+            logoutPromise = result.current.logout();
+        });
+
+        expect(
+            result.current.isSigningOut
+        ).toBe(true);
+
+        await act(async () => {
+
+            resolveLogout();
+
+            await logoutPromise;
+        });
+
+        expect(
+            result.current.isSigningOut
+        ).toBe(false);
+    });
+
+    it("handles unsuccessful logout requests", async () => {
+
+        getCurrentUser.mockResolvedValue(mockUser);
+
+        const error = {
+            code: "ERR_NETWORK"
+        };
+
+        logoutUser.mockRejectedValue(error);
+
+        const { result } = await renderAuth();
+
+        await act(async () => {
+
+            await expect(
+                result.current.logout()
+            ).rejects.toBe(error);
+        });
+
+        expect(result.current.error.code)
+            .toBe("NETWORK_ERROR");
+
+        expect(result.current.user)
+            .toEqual(mockUser);
+
+        expect(result.current.isSigningOut)
+            .toBe(false);
+    });
+
+    it("resets role indicators after logout", async () => {
+
+        getCurrentUser.mockResolvedValue({
+            ...mockUser,
+            role: "ADMIN"
+        });
+
+        logoutUser.mockResolvedValue(undefined);
+
+        const { result } = await renderAuth();
+
+        expect(result.current.isAdmin).toBe(true);
+
+        await act(async () => {
+
+            await result.current.logout();
+        });
+
+        expect(result.current.isAdmin).toBe(false);
+        expect(result.current.isSeller).toBe(false);
+        expect(result.current.isCustomer).toBe(false);
+    });
+
 
 });

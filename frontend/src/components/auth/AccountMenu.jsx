@@ -8,7 +8,8 @@ import {
 
 import {
     Link,
-    useLocation
+    useLocation,
+    useNavigate
 } from "react-router-dom";
 
 import {
@@ -17,7 +18,8 @@ import {
     LogIn,
     UserPlus,
     Store,
-    ShieldCheck
+    ShieldCheck,
+    LogOut
 } from "lucide-react";
 
 import useAuth from "../../hooks/useAuth.js";
@@ -31,10 +33,18 @@ export default function AccountMenu() {
         isAuthenticated,
         isLoading,
         isSeller,
-        isAdmin
+        isAdmin,
+        isSigningOut,
+        isAuthenticating,
+        logout
     } = useAuth();
 
     const location = useLocation();
+
+    const navigate = useNavigate();
+
+    const [logoutError, setLogoutError] =
+        useState("");
 
     // Track the location where the menu was opened
     const [openedLocation, setOpenedLocation] =
@@ -50,6 +60,31 @@ export default function AccountMenu() {
 
     function closeMenu() {
         setOpenedLocation(null);
+    }
+
+    async function handleLogout() {
+
+        setLogoutError("");
+
+        try {
+
+            const success = await logout();
+
+            if (success) {
+
+                closeMenu();
+
+                navigate("/", {
+                    replace: true
+                });
+            }
+
+        } catch {
+
+            setLogoutError(
+                "Unable to sign out. Please try again."
+            );
+        }
     }
 
     function toggleMenu() {
@@ -273,8 +308,37 @@ export default function AccountMenu() {
                                     Administrator dashboard
 
                                 </Link>
-
+                                
                             )}
+
+                            <div className="account-menu-divider" />
+
+                            {logoutError && (
+                                <p
+                                    className="account-menu-error"
+                                    role="alert"
+                                >
+                                    {logoutError}
+                                </p>
+                            )}
+
+                            <button
+                                type="button"
+                                className="account-menu-logout"
+                                disabled={
+                                    isSigningOut || isAuthenticating
+                                }
+                                onClick={handleLogout}
+                            >
+                                <LogOut
+                                    size={18}
+                                    aria-hidden="true"
+                                />
+
+                                {isSigningOut
+                                    ? "Signing out..."
+                                    : "Sign out"}
+                            </button>
 
                         </>
 

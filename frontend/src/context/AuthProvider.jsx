@@ -1,3 +1,13 @@
+import {
+    registerUser,
+    loginUser,
+    getCurrentUser,
+    logoutUser
+} from "../services/authService.js";
+
+import {
+    subscribeToSessionExpired
+} from "../services/api.js";
 
 import {
     useState,
@@ -8,12 +18,6 @@ import {
 } from "react";
 
 import AuthContext from "./AuthContext.js";
-
-import {
-    registerUser,
-    loginUser,
-    getCurrentUser
-} from "../services/authService.js";
 
 import {
     normalizeApiError
@@ -32,6 +36,9 @@ export default function AuthProvider({ children }) {
 
     const [error, setError] =
         useState(null);
+
+    const [isSigningOut, setIsSigningOut] =
+        useState(false);
 
     // Prevent outdated session requests
     // from overwriting newer authentication state
@@ -103,6 +110,7 @@ export default function AuthProvider({ children }) {
 
     }, []);
 
+
     // Verify the session when the application loads
     useEffect(() => {
 
@@ -127,6 +135,24 @@ export default function AuthProvider({ children }) {
         };
 
     }, [checkSession]);
+
+
+    // Subscribe to session expiration notifications
+    useEffect(() => {
+
+        return subscribeToSessionExpired(() => {
+
+            // Prevent older requests from restoring
+            // authentication after session expiration
+            sessionRequestId.current += 1;
+
+            setUser(null);
+            setIsLoading(false);
+
+        });
+
+    }, []);
+
 
     // Execute an authentication operation
     const runAuthAction = useCallback(async (action) => {
@@ -207,6 +233,57 @@ export default function AuthProvider({ children }) {
 
     }, [runAuthAction]);
 
+    const logout = useCallback(async () => {
+
+        if (actionInProgress.current) {
+            return false;
+        }
+
+        actionInProgress.current = true;
+
+        sessionRequestId.current += 1;
+
+        setIsSigningOut(true);
+        setError(null);
+
+        try {
+
+            await logoutUser();
+
+            if (mounted.current) {
+
+                sessionRequestId.current += 1;
+
+                setUser(null);
+                setIsLoading(false);
+            }
+
+            return true;
+
+        } catch (requestError) {
+
+            if (mounted.current) {
+
+                setError(
+                    normalizeApiError(requestError)
+                );
+
+                setIsLoading(false);
+            }
+
+            throw requestError;
+
+        } finally {
+
+            actionInProgress.current = false;
+
+            if (mounted.current) {
+                setIsSigningOut(false);
+            }
+        }
+
+    }, []);
+
     // Clear authentication errors
     const clearError = useCallback(() => {
 
@@ -233,6 +310,7 @@ export default function AuthProvider({ children }) {
         isAuthenticated,
         isLoading,
         isAuthenticating,
+        isSigningOut,
 
         isCustomer,
         isSeller,
@@ -242,6 +320,7 @@ export default function AuthProvider({ children }) {
 
         login,
         register,
+        logout,
         checkSession,
         clearError
 
@@ -250,12 +329,14 @@ export default function AuthProvider({ children }) {
         isAuthenticated,
         isLoading,
         isAuthenticating,
+        isSigningOut,
         isCustomer,
         isSeller,
         isAdmin,
         error,
         login,
         register,
+        logout,
         checkSession,
         clearError
     ]);
