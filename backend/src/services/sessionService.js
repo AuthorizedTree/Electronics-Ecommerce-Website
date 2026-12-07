@@ -40,7 +40,8 @@ export async function createSession(
         generateAccessToken(
             userId,
             sessionId,
-            config
+            config,
+            expiresAt
         );
 
     const session = await db.session.create({

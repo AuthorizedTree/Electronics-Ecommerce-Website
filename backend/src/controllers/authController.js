@@ -86,7 +86,8 @@ export async function login(req, res) {
                 accessToken,
                 refreshToken
             },
-            config
+            config,
+            session.expiresAt
         );
 
         return res.status(200).json({

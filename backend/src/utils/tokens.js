@@ -20,26 +20,76 @@ function isValidId(value) {
     );
 }
 
+
 // Generate a signed JWT access token
 export function generateAccessToken(
     userId,
     sessionId,
-    config = getAuthConfig()
+    config = getAuthConfig(),
+    sessionExpiresAt
 ) {
 
     if (
         !isValidId(userId) ||
         !isValidId(sessionId)
     ) {
+
         throw new Error(
             "Invalid user or session identifier."
         );
     }
 
+    const issuedAt =
+        Math.floor(Date.now() / 1000);
+
+    let expiresIn =
+        config.accessTokenSeconds;
+
+    // Restrict the JWT to the remaining session lifetime
+    if (sessionExpiresAt !== undefined) {
+
+        if (
+            !(sessionExpiresAt instanceof Date) ||
+            !Number.isFinite(
+                sessionExpiresAt.getTime()
+            )
+        ) {
+
+            throw new TypeError(
+                "Invalid session expiration date."
+            );
+        }
+
+        const remainingSeconds = Math.floor(
+            (
+                sessionExpiresAt.getTime() -
+                Date.now()
+            ) / 1000
+        );
+
+        expiresIn = Math.min(
+            config.accessTokenSeconds,
+            remainingSeconds
+        );
+
+        if (expiresIn < 1) {
+
+            const error = new Error(
+                "Invalid or expired session."
+            );
+
+            error.status = 401;
+            error.statusCode = 401;
+
+            throw error;
+        }
+    }
+
     return jwt.sign(
         {
             sid: sessionId,
-            tokenType: "access"
+            tokenType: "access",
+            iat: issuedAt
         },
 
         config.jwtSecret,
@@ -53,8 +103,7 @@ export function generateAccessToken(
 
             audience: config.audience,
 
-            expiresIn:
-                config.accessTokenSeconds
+            expiresIn
         }
     );
 }

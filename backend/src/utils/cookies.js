@@ -3,6 +3,10 @@ import {
     getAuthConfig
 } from "../config/auth.js";
 
+import {
+    getSessionCredentialLifetimes
+} from "./sessionExpiration.js";
+
 export const ACCESS_COOKIE_NAME =
     "access_token";
 
@@ -19,44 +23,64 @@ function getCookieOptions(config) {
 }
 
 // Send authentication cookies to the client
+// Send authentication cookies without extending the session
 export function setAuthCookies(
     res,
     {
         accessToken,
         refreshToken
     },
-    config = getAuthConfig()
+    config = getAuthConfig(),
+    sessionExpiresAt
 ) {
+
+    const lifetimes =
+        getSessionCredentialLifetimes(
+            sessionExpiresAt,
+            config
+        );
+
+    // Do not issue credentials for expired sessions
+    if (lifetimes.accessExpiresInSeconds < 1) {
+
+        clearAuthCookies(res, config);
+
+        const error = new Error(
+            "Invalid or expired session."
+        );
+
+        error.status = 401;
+        error.statusCode = 401;
+
+        throw error;
+    }
 
     const options =
         getCookieOptions(config);
 
+    // Set the access token cookie
     res.cookie(
         ACCESS_COOKIE_NAME,
-
         accessToken,
-
         {
             ...options,
             path: "/",
-            maxAge:
-                config.accessTokenMaxAge
+            maxAge: lifetimes.accessMaxAge
         }
     );
 
+    // Set the refresh token cookie
     res.cookie(
         REFRESH_COOKIE_NAME,
-
         refreshToken,
-
         {
             ...options,
             path: "/api/auth",
-            maxAge:
-                config.refreshTokenMaxAge
+            maxAge: lifetimes.refreshMaxAge
         }
     );
 }
+
 
 // Remove authentication cookies
 export function clearAuthCookies(

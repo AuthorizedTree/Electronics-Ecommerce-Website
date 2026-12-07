@@ -91,7 +91,7 @@ export async function refreshSession(
     // Validate the supplied refresh token
     if (
         typeof refreshToken !== "string" ||
-        !/^[a-f0-9]{128}$/i.test(refreshToken)
+        !/^[a-f0-9]{128}$/.test(refreshToken)
     ) {
 
         throw createRefreshRejection();
@@ -173,7 +173,8 @@ export async function refreshSession(
                 generateAccessToken(
                     session.userId,
                     session.id,
-                    config
+                    config,
+                    session.expiresAt
                 );
 
             // Atomically replace the current token

@@ -50,7 +50,16 @@ describe("Authentication Cookies", () => {
     it("creates two authentication cookies", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.equal(res.cookies.length, 2);
     });
@@ -58,7 +67,16 @@ describe("Authentication Cookies", () => {
     it("sets HTTP-only cookies", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.ok(
             res.cookies.every(
@@ -70,7 +88,16 @@ describe("Authentication Cookies", () => {
     it("sets secure cookies in production configuration", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.ok(
             res.cookies.every(
@@ -82,7 +109,16 @@ describe("Authentication Cookies", () => {
     it("uses the configured SameSite policy", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.ok(
             res.cookies.every(
@@ -95,7 +131,16 @@ describe("Authentication Cookies", () => {
     it("sets the access token expiration", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.equal(
             res.cookies[0].options.maxAge,
@@ -106,7 +151,16 @@ describe("Authentication Cookies", () => {
     it("sets the refresh token expiration", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.equal(
             res.cookies[1].options.maxAge,
@@ -117,7 +171,16 @@ describe("Authentication Cookies", () => {
     it("restricts the refresh cookie path", () => {
         const res = createMockResponse();
 
-        setAuthCookies(res, tokens, config);
+        setAuthCookies(
+            res,
+            tokens,
+            config,
+            new Date(
+                Date.now() +
+                config.refreshTokenMaxAge +
+                60000
+            )
+        );
 
         assert.equal(
             res.cookies[1].options.path,

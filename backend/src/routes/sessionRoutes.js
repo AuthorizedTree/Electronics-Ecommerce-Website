@@ -75,7 +75,8 @@ router.post(
                     accessToken: result.accessToken,
                     refreshToken: result.refreshToken
                 },
-                config
+                config,
+                result.session.expiresAt
             );
 
             return res.status(200).json({
