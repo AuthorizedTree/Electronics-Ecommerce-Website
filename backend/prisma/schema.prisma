@@ -73,7 +73,21 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  refreshTokenHistory RefreshTokenHistory[]
+
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+model RefreshTokenHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @db.Uuid
+  tokenHash String   @unique @db.VarChar(64)
+  usedAt    DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_token_history")
 }
