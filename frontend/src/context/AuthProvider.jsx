@@ -362,25 +362,33 @@ export default function AuthProvider({ children }) {
         logout,
         checkSession,
         clearError,
-        
+
         updateAuthenticatedUser,
         clearAuthentication
 
     }), [
+
         user,
         isAuthenticated,
         isLoading,
         isAuthenticating,
         isSigningOut,
+
         isCustomer,
         isSeller,
         isAdmin,
+
         error,
+
         login,
         register,
         logout,
         checkSession,
-        clearError
+        clearError,
+
+        updateAuthenticatedUser,
+        clearAuthentication
+
     ]);
 
     return (
