@@ -34,6 +34,36 @@ vi.mock("../../services/api.js", () => ({
     endSessionRequest: vi.fn()
 }));
 
+// Mock cross-tab authentication coordination
+vi.mock(
+    "../../utils/authSessionCoordinator.js",
+    async importOriginal => {
+
+        const original = await importOriginal();
+
+        return {
+
+            ...original,
+
+            getAuthBoundary: vi.fn(
+                () => "test-boundary"
+            ),
+
+            assertAuthBoundary: vi.fn(),
+
+            advanceAuthBoundary: vi.fn(
+                () => "new-test-boundary"
+            ),
+
+            publishAuthEvent: vi.fn(),
+
+            runCoordinatedAuthOperation:
+                vi.fn(operation => operation())
+
+        };
+    }
+);
+
 const mockUser = {
     id: "test-user-id",
     firstName: "Test",

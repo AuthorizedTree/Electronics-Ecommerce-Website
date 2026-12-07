@@ -1,6 +1,15 @@
 
 import axios from "axios";
 
+import {
+    AUTH_EVENTS,
+    publishAuthEvent,
+    runCoordinatedAuthOperation,
+    getAuthBoundary,
+    advanceAuthBoundary,
+    assertAuthBoundary
+} from "../utils/authSessionCoordinator.js";
+
 const configuration = {
     baseURL: `${import.meta.env.VITE_API_URL}/api`,
     timeout: 10000,
@@ -37,7 +46,12 @@ function notifySessionExpired() {
 }
 
 // Allow multiple failed requests to share one refresh
-export function refreshAccessToken() {
+// Coordinate refresh requests within and across browser tabs
+
+// Coordinate refresh requests within and across browser tabs
+export function refreshAccessToken(
+    expectedBoundary = getAuthBoundary()
+) {
 
     if (logoutPromise) {
 
@@ -48,19 +62,78 @@ export function refreshAccessToken() {
 
     if (!refreshPromise) {
 
-        refreshPromise = sessionApi
-            .post("/auth/refresh")
+        refreshPromise =
+            runCoordinatedAuthOperation(async () => {
 
-            .then(response => {
+                // Verify the authentication boundary
+                assertAuthBoundary(expectedBoundary);
+
+                // Logout may have started while waiting
+                // for the shared authentication lock.
+                if (logoutPromise) {
+
+                    throw new Error(
+                        "Sign out is in progress."
+                    );
+                }
+
+                // Check whether another tab has already
+                // restored valid authentication cookies.
+                try {
+
+                    const response =
+                        await sessionApi.get("/auth/me");
+
+                    sessionVersion += 1;
+
+                    return response.data.data;
+
+                } catch (error) {
+
+                    // Only a 401 should trigger renewal.
+                    // Do not refresh after network errors
+                    // or unexpected server failures.
+                    if (error.response?.status !== 401) {
+
+                        throw error;
+                    }
+                }
+
+                if (logoutPromise) {
+
+                    throw new Error(
+                        "Sign out is in progress."
+                    );
+                }
+
+                // Recheck the authentication boundary
+                // before rotating the refresh token.
+                assertAuthBoundary(expectedBoundary);
+
+                // Refresh credentials while holding
+                // the shared browser authentication lock.
+                const response =
+                    await sessionApi.post("/auth/refresh");
 
                 sessionVersion += 1;
 
+                publishAuthEvent(
+                    AUTH_EVENTS.SESSION_REFRESHED
+                );
+
                 return response.data.data;
+
             })
 
             .catch(error => {
 
-                if (error.response?.status === 401) {
+                if (
+                    error.response?.status === 401 ||
+                    error.code === "AUTH_LOCK_UNAVAILABLE"
+                ) {
+
+                    sessionVersion += 1;
+
                     notifySessionExpired();
                 }
 
@@ -68,47 +141,85 @@ export function refreshAccessToken() {
             })
 
             .finally(() => {
+
                 refreshPromise = null;
+
             });
     }
 
     return refreshPromise;
 }
 
+
 // Coordinate logout with any ongoing refresh
+// Coordinate logout with authentication operations
 export function endSessionRequest() {
 
     if (!logoutPromise) {
 
-        logoutPromise = (async () => {
+    const expectedBoundary = getAuthBoundary();
 
+    logoutPromise = (async () => {
+
+            // Finish any existing refresh BEFORE
+            // attempting to acquire the shared lock.
             if (refreshPromise) {
 
                 try {
+
                     await refreshPromise;
+
                 } catch {
-                    // Continue signing out
+
+                    // Continue signing out.
                 }
             }
 
-            await sessionApi.post("/auth/logout");
+            await runCoordinatedAuthOperation(
+                async () => {
+                    assertAuthBoundary(expectedBoundary);
 
-            sessionVersion += 1;
+                    await sessionApi.post("/auth/logout");
 
-            notifySessionExpired();
+                    advanceAuthBoundary();
+
+                    sessionVersion += 1;
+
+                    notifySessionExpired();
+
+                    publishAuthEvent(
+                        AUTH_EVENTS.SIGNED_OUT
+                    );
+                }
+            );
 
         })().finally(() => {
+
             logoutPromise = null;
+
         });
     }
 
     return logoutPromise;
 }
 
+
 // Record the authentication version used by each request
 api.interceptors.request.use(config => {
 
     config._sessionVersion = sessionVersion;
+
+    if (!config._retry) {
+
+        config._authBoundary =
+            getAuthBoundary();
+
+    } else {
+
+        assertAuthBoundary(
+            config._authBoundary
+        );
+    }
 
     return config;
 });
@@ -157,22 +268,36 @@ api.interceptors.response.use(
 
         originalRequest._retry = true;
 
-        // Another request may already have renewed
-        // the authentication cookies
+        // Do not retry requests from an older
+        // authentication generation.
+        assertAuthBoundary(
+            originalRequest._authBoundary
+        );
+
         if (
             originalRequest._sessionVersion ===
             sessionVersion
         ) {
 
-            await refreshAccessToken();
+            await refreshAccessToken(
+                originalRequest._authBoundary
+            );
         }
 
         if (logoutPromise) {
+
             throw error;
         }
 
-        // Retry the original request only once
+        // Authentication may have changed while
+        // waiting for the refresh operation.
+        assertAuthBoundary(
+            originalRequest._authBoundary
+        );
+
+        // Retry the original safe request once
         return api(originalRequest);
+
     }
 );
 

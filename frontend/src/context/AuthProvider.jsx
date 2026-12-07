@@ -10,6 +10,11 @@ import {
 } from "../services/api.js";
 
 import {
+    AUTH_EVENTS,
+    subscribeToAuthEvents
+} from "../utils/authSessionCoordinator.js";
+
+import {
     useState,
     useEffect,
     useCallback,
@@ -46,6 +51,9 @@ export default function AuthProvider({ children }) {
 
     // Prevent simultaneous login/registration requests
     const actionInProgress = useRef(false);
+
+    // Defer remote synchronization during local authentication
+    const pendingAuthSynchronization = useRef(false);
 
     // Track whether the provider is mounted
     const mounted = useRef(false);
@@ -153,6 +161,43 @@ export default function AuthProvider({ children }) {
 
     }, []);
 
+    // Synchronize authentication changes from other browser tabs
+    useEffect(() => {
+
+        return subscribeToAuthEvents(({ type }) => {
+
+            if (!mounted.current) {
+                return;
+            }
+
+            // Refresh rotation alone does not change
+            // the authenticated user's identity.
+            if (type === AUTH_EVENTS.SESSION_REFRESHED) {
+
+                return;
+            }
+
+            // Invalidate older session verification requests.
+            sessionRequestId.current += 1;
+
+            // Defer verification while a local authentication
+            // operation is still in progress.
+            if (actionInProgress.current) {
+
+                pendingAuthSynchronization.current = true;
+
+                return;
+            }
+
+            // Treat messages as notifications, not as
+            // authoritative authentication information.
+            void checkSession({
+                initial: true
+            });
+
+        });
+
+    }, [checkSession]);
 
     // Execute an authentication operation
     const runAuthAction = useCallback(async (action) => {
@@ -187,11 +232,21 @@ export default function AuthProvider({ children }) {
             actionInProgress.current = false;
 
             if (mounted.current) {
+
                 setIsAuthenticating(false);
+
+                if (pendingAuthSynchronization.current) {
+
+                    pendingAuthSynchronization.current = false;
+
+                    void checkSession({
+                        initial: true
+                    });
+                }
             }
         }
 
-    }, []);
+    }, [checkSession]);
 
     // Register a new customer
     const register = useCallback(async (registrationData) => {
@@ -278,11 +333,20 @@ export default function AuthProvider({ children }) {
             actionInProgress.current = false;
 
             if (mounted.current) {
+
                 setIsSigningOut(false);
+
+                if (pendingAuthSynchronization.current) {
+
+                    pendingAuthSynchronization.current = false;
+
+                    void checkSession({
+                        initial: true
+                    });
+                }
             }
         }
-
-    }, []);
+    }, [checkSession]);
 
     // Clear authentication errors
     const clearError = useCallback(() => {

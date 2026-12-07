@@ -4,6 +4,13 @@ import api, {
     endSessionRequest
 } from "./api.js";
 
+import {
+    AUTH_EVENTS,
+    advanceAuthBoundary,
+    publishAuthEvent,
+    runCoordinatedAuthOperation
+} from "../utils/authSessionCoordinator.js";
+
 // Register a new customer account
 export async function registerUser({
     firstName,
@@ -31,16 +38,33 @@ export async function loginUser({
     password
 }) {
 
-    const response = await api.post(
-        "/auth/login",
-        {
-            email,
-            password
+    return runCoordinatedAuthOperation(
+        async () => {
+
+            const response = await api.post(
+
+                "/auth/login",
+
+                {
+                    email,
+                    password
+                }
+
+            );
+
+            // A successful login establishes
+            // a new authentication generation.
+            advanceAuthBoundary();
+
+            publishAuthEvent(
+                AUTH_EVENTS.SIGNED_IN
+            );
+
+            return response.data.data;
         }
     );
-
-    return response.data.data;
 }
+
 
 // Retrieve the currently authenticated user
 export async function getCurrentUser() {

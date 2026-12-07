@@ -18,6 +18,7 @@ import {
     revokeOtherSessions
 } from "../../services/userService.js";
 
+// Mock the Axios API client
 vi.mock("../../services/api.js", () => ({
 
     default: {
@@ -27,6 +28,36 @@ vi.mock("../../services/api.js", () => ({
     }
 
 }));
+
+// Mock cross-tab authentication coordination
+vi.mock(
+    "../../utils/authSessionCoordinator.js",
+    async importOriginal => {
+
+        const original = await importOriginal();
+
+        return {
+
+            ...original,
+
+            getAuthBoundary: vi.fn(
+                () => "test-boundary"
+            ),
+
+            assertAuthBoundary: vi.fn(),
+
+            advanceAuthBoundary: vi.fn(
+                () => "new-test-boundary"
+            ),
+
+            publishAuthEvent: vi.fn(),
+
+            runCoordinatedAuthOperation:
+                vi.fn(operation => operation())
+
+        };
+    }
+);
 
 const mockUser = {
 

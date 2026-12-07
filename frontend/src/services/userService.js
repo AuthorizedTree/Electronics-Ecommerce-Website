@@ -1,6 +1,15 @@
 
 import api from "./api.js";
 
+import {
+    AUTH_EVENTS,
+    getAuthBoundary,
+    assertAuthBoundary,
+    advanceAuthBoundary,
+    publishAuthEvent,
+    runCoordinatedAuthOperation
+} from "../utils/authSessionCoordinator.js";
+
 // Retrieve the authenticated user's profile
 export async function getProfile() {
 
@@ -14,24 +23,64 @@ export async function getProfile() {
 // Update personal information
 export async function updateProfile(values) {
 
-    const response = await api.patch(
-        "/users/profile",
-        values
-    );
+    const expectedBoundary = getAuthBoundary();
 
-    return response.data.data;
+    return runCoordinatedAuthOperation(
+        async () => {
+
+            assertAuthBoundary(
+                expectedBoundary
+            );
+
+            const response = await api.patch(
+
+                "/users/profile",
+
+                values
+
+            );
+
+            publishAuthEvent(
+                AUTH_EVENTS.PROFILE_UPDATED
+            );
+
+            return response.data.data;
+        }
+    );
 }
 
 // Change the current account password
 export async function changePassword(values) {
 
-    const response = await api.patch(
-        "/users/password",
-        values
-    );
+    const expectedBoundary = getAuthBoundary();
 
-    return response.data.data;
+    return runCoordinatedAuthOperation(
+        async () => {
+
+            assertAuthBoundary(
+                expectedBoundary
+            );
+
+            const response = await api.patch(
+
+                "/users/password",
+
+                values
+
+            );
+
+            // The backend has revoked existing sessions.
+            advanceAuthBoundary();
+
+            publishAuthEvent(
+                AUTH_EVENTS.PASSWORD_CHANGED
+            );
+
+            return response.data.data;
+        }
+    );
 }
+
 
 // Retrieve active authentication sessions
 export async function getSessions() {
@@ -46,19 +95,44 @@ export async function getSessions() {
 // Revoke a specific authenticated session
 export async function revokeSession(sessionId) {
 
-    const response = await api.delete(
-        `/users/sessions/${encodeURIComponent(sessionId)}`
-    );
+    const expectedBoundary = getAuthBoundary();
 
-    return response.data.data;
+    return runCoordinatedAuthOperation(
+        async () => {
+
+            assertAuthBoundary(
+                expectedBoundary
+            );
+
+            const response = await api.delete(
+
+                `/users/sessions/${encodeURIComponent(sessionId)}`
+
+            );
+
+            return response.data.data;
+        }
+    );
 }
 
 // Revoke all sessions except the current session
 export async function revokeOtherSessions() {
 
-    const response = await api.delete(
-        "/users/sessions/others"
-    );
+    const expectedBoundary = getAuthBoundary();
 
-    return response.data.data;
+    return runCoordinatedAuthOperation(
+        async () => {
+
+            assertAuthBoundary(
+                expectedBoundary
+            );
+
+            const response = await api.delete(
+                "/users/sessions/others"
+            );
+
+            return response.data.data;
+        }
+    );
 }
+

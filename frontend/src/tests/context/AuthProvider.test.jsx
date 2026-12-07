@@ -40,6 +40,23 @@ vi.mock("../../services/authService.js", () => ({
 
 }));
 
+vi.mock(
+    "../../utils/authSessionCoordinator.js",
+    async importOriginal => {
+
+        const original = await importOriginal();
+
+        return {
+
+            ...original,
+
+            subscribeToAuthEvents:
+                vi.fn(() => () => {})
+
+        };
+    }
+);
+
 const mockUser = {
     id: "test-user-id",
     firstName: "Test",
