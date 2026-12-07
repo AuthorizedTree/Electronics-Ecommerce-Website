@@ -12,6 +12,60 @@ import {
     getAuthConfig
 } from "../config/auth.js";
 
+function createRefreshRejection() {
+
+    const error = new Error(
+        "Invalid or expired session."
+    );
+
+    error.status = 401;
+    error.statusCode = 401;
+
+    return error;
+}
+
+async function detectRefreshTokenReuse(
+    transaction,
+    tokenHash
+) {
+
+    const consumedToken =
+        await transaction.refreshTokenHistory.findUnique({
+
+            where: {
+                tokenHash
+            },
+
+            select: {
+                sessionId: true
+            }
+
+        });
+
+    // The token has never been recorded as consumed
+    if (!consumedToken) {
+        return false;
+    }
+
+    // Revoke the session associated with the consumed token
+    await transaction.session.updateMany({
+
+        where: {
+            id: consumedToken.sessionId,
+
+            revokedAt: null
+        },
+
+        data: {
+            revokedAt: new Date()
+        }
+
+    });
+
+    return true;
+}
+
+
 function unauthorized() {
 
     const error = new Error(
@@ -25,6 +79,7 @@ function unauthorized() {
 }
 
 // Renew an existing authenticated session
+// Rotate refresh tokens and detect previously consumed tokens
 export async function refreshSession(
     refreshToken,
     {
@@ -33,88 +88,207 @@ export async function refreshSession(
     } = {}
 ) {
 
+    // Validate the supplied refresh token
     if (
         typeof refreshToken !== "string" ||
-        !refreshToken ||
-        refreshToken.length > 512
+        !/^[a-f0-9]{128}$/i.test(refreshToken)
     ) {
-        throw unauthorized();
+
+        throw createRefreshRejection();
     }
 
-    const currentHash =
+    const tokenHash =
         hashRefreshToken(refreshToken);
 
-    const session = await db.session.findUnique({
-        where: {
-            refreshTokenHash: currentHash
+    // Execute the entire rotation atomically
+    const result = await db.$transaction(
+
+        async transaction => {
+
+            // Locate the current refresh token
+            const session =
+                await transaction.session.findUnique({
+
+                    where: {
+                        refreshTokenHash: tokenHash
+                    },
+
+                    select: {
+
+                        id: true,
+                        userId: true,
+                        createdAt: true,
+                        expiresAt: true,
+                        revokedAt: true,
+
+                        user: {
+                            select: {
+                                isActive: true
+                            }
+                        }
+
+                    }
+
+                });
+
+            // Token may have already been consumed
+            if (!session) {
+
+                const reuseDetected =
+                    await detectRefreshTokenReuse(
+                        transaction,
+                        tokenHash
+                    );
+
+                return {
+
+                    success: false,
+
+                    reuseDetected
+
+                };
+            }
+
+            // Reject unavailable sessions
+            if (
+                session.revokedAt !== null ||
+                session.expiresAt <= new Date() ||
+                !session.user?.isActive
+            ) {
+
+                return {
+                    success: false,
+                    reuseDetected: false
+                };
+            }
+
+            // Generate replacement credentials
+            const newRefreshToken =
+                generateRefreshToken();
+
+            const newRefreshTokenHash =
+                hashRefreshToken(newRefreshToken);
+
+            const newAccessToken =
+                generateAccessToken(
+                    session.userId,
+                    session.id,
+                    config
+                );
+
+            // Atomically replace the current token
+            const updated =
+                await transaction.session.updateMany({
+
+                    where: {
+
+                        id: session.id,
+
+                        refreshTokenHash: tokenHash,
+
+                        revokedAt: null,
+
+                        expiresAt: {
+                            gt: new Date()
+                        },
+
+                        user: {
+                            isActive: true
+                        }
+
+                    },
+
+                    data: {
+
+                        refreshTokenHash:
+                            newRefreshTokenHash
+
+                    }
+
+                });
+
+            // Another request may have rotated the token
+            // while this transaction was running
+            if (updated.count !== 1) {
+
+                const reuseDetected =
+                    await detectRefreshTokenReuse(
+                        transaction,
+                        tokenHash
+                    );
+
+                return {
+
+                    success: false,
+
+                    reuseDetected
+
+                };
+            }
+
+            // Record the previously consumed token
+            await transaction.refreshTokenHistory.create({
+
+                data: {
+
+                    sessionId: session.id,
+
+                    tokenHash,
+
+                    usedAt: new Date()
+
+                }
+
+            });
+
+            return {
+
+                success: true,
+
+                session: {
+
+                    id: session.id,
+
+                    userId: session.userId,
+
+                    createdAt: session.createdAt,
+
+                    expiresAt: session.expiresAt
+
+                },
+
+                accessToken: newAccessToken,
+
+                refreshToken: newRefreshToken
+
+            };
+
         },
-        include: {
-            user: true
+
+        {
+            isolationLevel: "ReadCommitted"
         }
-    });
 
-    const now = new Date();
-
-    // Validate the session and account
-    if (
-        !session ||
-        session.revokedAt ||
-        session.expiresAt <= now ||
-        !session.user?.isActive
-    ) {
-        throw unauthorized();
-    }
-
-    // Generate replacement credentials
-    const newRefreshToken =
-        generateRefreshToken();
-
-    const newRefreshTokenHash =
-        hashRefreshToken(newRefreshToken);
-
-    const accessToken = generateAccessToken(
-        session.userId,
-        session.id,
-        config
     );
 
-    // Atomically replace the previous refresh token
-    const result = await db.session.updateMany({
-        where: {
-            id: session.id,
-            refreshTokenHash: currentHash,
-            revokedAt: null,
-            expiresAt: {
-                gt: new Date()
-            },
-            user: {
-                is: {
-                    isActive: true
-                }
-            }
-        },
-        data: {
-            refreshTokenHash:
-                newRefreshTokenHash
-        }
-    });
+    // Throw only AFTER the transaction has committed.
+    // Otherwise, reuse-triggered revocation would roll back.
+    if (!result.success) {
 
-    // Another request may have already rotated
-    // or revoked this session
-    if (result.count !== 1) {
-        throw unauthorized();
+        throw createRefreshRejection();
     }
 
     return {
-        accessToken,
-        refreshToken: newRefreshToken,
 
-        session: {
-            id: session.id,
-            expiresAt: session.expiresAt
-        }
+        session: result.session,
+
+        accessToken: result.accessToken,
+
+        refreshToken: result.refreshToken
+
     };
 }
+
 
 // Revoke the current authenticated session
 export async function revokeSession(
