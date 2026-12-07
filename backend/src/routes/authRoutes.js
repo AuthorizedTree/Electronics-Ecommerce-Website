@@ -17,48 +17,60 @@ import {
 } from "../middleware/validate.js";
 
 import {
-    createAuthRateLimiter
-} from "../middleware/rateLimiter.js";
-
-import {
     validateOrigin
 } from "../middleware/validateOrigin.js";
 
+import {
+    loginIpLimiter,
+    loginAccountIpLimiter,
+    loginAccountLimiter,
+    registrationLimiter
+} from "../middleware/rateLimiters.js";
+
 import authenticate from
     "../middleware/authenticate.js";
+
 
 export default function createAuthRouter() {
 
     const router = Router();
 
-    const registerLimiter =
-        createAuthRateLimiter();
-
-    const loginLimiter =
-        createAuthRateLimiter();
-
     // Register a customer account
     router.post(
         "/register",
+
         validateOrigin,
-        registerLimiter,
+
+        registrationLimiter,
+
         validateBody(registerSchema),
+
         register
     );
 
     // Log into an existing account
     router.post(
         "/login",
+
         validateOrigin,
-        loginLimiter,
+
+        loginIpLimiter,
+
         validateBody(loginSchema),
+
+        loginAccountIpLimiter,
+
+        loginAccountLimiter,
+
         login
     );
 
     // Retrieve authenticated user information
     router.get(
         "/me",
+
         authenticate,
+
         getMe
     );
 

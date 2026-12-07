@@ -1,6 +1,8 @@
 
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
+import {
+    refreshLimiter
+} from "../middleware/rateLimiters.js";
 
 import {
     refreshSession,
@@ -19,19 +21,6 @@ import {
 } from "../config/auth.js";
 
 const router = Router();
-
-const sessionLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    limit: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-
-    message: {
-        success: false,
-        message:
-            "Too many session requests. Please try again later."
-    }
-});
 
 // Prevent cross-origin session mutations
 function requireTrustedOrigin(req, res, next) {
@@ -55,7 +44,7 @@ function requireTrustedOrigin(req, res, next) {
 router.post(
     "/refresh",
     requireTrustedOrigin,
-    sessionLimiter,
+    refreshLimiter,
     async (req, res, next) => {
 
         res.set("Cache-Control", "no-store");

@@ -88,7 +88,7 @@ export const loginAccountIpLimiter =
 
             requestWasSuccessful:
                 (req, res) =>
-                    res.statusCode < 400
+                    res.statusCode !== 401
 
         }
 
@@ -112,8 +112,8 @@ export const loginAccountLimiter =
 
             requestWasSuccessful:
                 (req, res) =>
-                    res.statusCode < 400
-
+                    res.statusCode !== 401
+ 
         }
 
     );

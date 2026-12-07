@@ -1,13 +1,18 @@
 
 import { Router } from "express";
 
-import { rateLimit } from "express-rate-limit";
-
-import authenticate from "../middleware/authenticate.js";
+import authenticate from
+    "../middleware/authenticate.js";
 
 import {
     validateOrigin
 } from "../middleware/validateOrigin.js";
+
+import {
+    passwordChangeLimiter,
+    profileUpdateLimiter,
+    sessionRevocationLimiter
+} from "../middleware/rateLimiters.js";
 
 import {
     getProfile,
@@ -18,27 +23,6 @@ import {
     revokeAllOtherSessions
 } from "../controllers/userController.js";
 
-// Protect password verification from excessive attempts
-const passwordChangeLimiter = rateLimit({
-
-    windowMs: 15 * 60 * 1000,
-
-    limit: 5,
-
-    standardHeaders: true,
-
-    legacyHeaders: false,
-
-    message: {
-
-        success: false,
-
-        message:
-            "Too many password change attempts. Please try again later."
-
-    }
-
-});
 
 export function createUserRouter({
 
@@ -49,7 +33,7 @@ export function createUserRouter({
     const router = Router();
 
     // All account management endpoints
-    // require an authenticated user
+    // require authentication.
     router.use(authenticateRequest);
 
     // Retrieve personal information
@@ -61,15 +45,22 @@ export function createUserRouter({
     // Update personal information
     router.patch(
         "/profile",
+
         validateOrigin,
+
+        profileUpdateLimiter,
+
         updateProfile
     );
 
     // Change the account password
     router.patch(
         "/password",
+
         validateOrigin,
+
         passwordChangeLimiter,
+
         changePassword
     );
 
@@ -82,18 +73,27 @@ export function createUserRouter({
     // Revoke every session except the current one
     router.delete(
         "/sessions/others",
+
         validateOrigin,
+
+        sessionRevocationLimiter,
+
         revokeAllOtherSessions
     );
 
     // Revoke a specific session
     router.delete(
         "/sessions/:id",
+
         validateOrigin,
+
+        sessionRevocationLimiter,
+
         revokeSession
     );
 
     return router;
 }
+
 
 export default createUserRouter;
