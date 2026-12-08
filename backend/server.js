@@ -1,4 +1,16 @@
 import {
+    getSessionCleanupConfig
+} from "./src/config/sessionCleanup.js";
+
+import {
+    createSessionCleanupJob
+} from "./src/jobs/sessionCleanupJob.js";
+
+import {
+    createGracefulShutdown
+} from "./src/utils/gracefulShutdown.js";
+
+import {
     getCsrfConfig
 } from "./src/config/csrf.js";
 
@@ -40,12 +52,21 @@ getAuthConfig();
 const csrfConfig =
     getCsrfConfig();
 
+const sessionCleanupConfig =
+    getSessionCleanupConfig();
+
 const app = express();
 
 app.disable("x-powered-by");
 
 const PORT = process.env.PORT || 5000;
 
+const sessionCleanupJob =
+    createSessionCleanupJob({
+
+        config: sessionCleanupConfig
+
+    });
 
 // ==============================
 // Middleware
@@ -154,8 +175,65 @@ app.use(errorHandler);
 // Start Express server
 // ==============================
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
+
     console.log(
         `Backend running at http://localhost:${PORT}`
     );
+
+    if (!applicationShutdown.isShuttingDown()) {
+
+        sessionCleanupJob.start();
+    }
 });
+
+
+// ==============================
+// Graceful shutdown
+// ==============================
+
+const applicationShutdown =
+    createGracefulShutdown({
+
+        server,
+
+        cleanupJob: sessionCleanupJob,
+
+        db: prisma
+
+    });
+
+
+// Handle Ctrl + C.
+process.on("SIGINT", () => {
+
+    void applicationShutdown.shutdown(
+        "SIGINT"
+    );
+});
+
+
+// Handle termination requests.
+process.on("SIGTERM", () => {
+
+    void applicationShutdown.shutdown(
+        "SIGTERM"
+    );
+});
+
+
+// Handle HTTP server startup/runtime errors.
+server.on("error", () => {
+
+    console.error(
+        "[Server] HTTP server encountered an error."
+    );
+
+    void applicationShutdown.shutdown(
+        "SERVER_ERROR"
+    ).then(() => {
+
+        process.exitCode = 1;
+    });
+});
+
